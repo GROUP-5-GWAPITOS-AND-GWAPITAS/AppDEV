@@ -1,7 +1,7 @@
 const express = require('express');
-const { GoogleGenAI } = require('@google/genai'); // New SDK
-const Job = require('../models/Job'); 
-const WorkerProfile = require('../models/WorkerProfile'); 
+const { GoogleGenAI } = require('@google/genai');
+const Job = require('../models/Job.js'); 
+const WorkerProfile = require('../models/WorkerProfile.js'); 
 
 const router = express.Router();
 
