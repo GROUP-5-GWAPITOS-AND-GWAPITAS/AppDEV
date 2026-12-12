@@ -1,10 +1,28 @@
 const express = require('express');
-const { getJobs, postJob, seedData } = require('../controllers/jobController');
-
 const router = express.Router();
+const Job = require('../models/Job'); // Assuming you have a Job model
 
-router.get('/jobs', getJobs);
-router.post('/jobs', postJob);
-router.get('/seed', seedData);
+// POST a new job
+router.post('/jobs', async (req, res) => {
+    try {
+        const { title, description, category, budget, location } = req.body;
+        
+        const newJob = new Job({
+            title,
+            description,
+            category,
+            budget,
+            location,
+            status: "Finding pros..."
+            // clientId: req.user.id // If you have auth middleware
+        });
+
+        await newJob.save();
+        res.status(201).json({ message: "Job created", job: newJob });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Failed to create job" });
+    }
+});
 
 module.exports = router;

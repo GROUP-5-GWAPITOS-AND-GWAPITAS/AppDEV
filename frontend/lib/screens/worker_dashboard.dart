@@ -4,11 +4,8 @@ import 'dart:convert';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
-<<<<<<< HEAD
 import 'worker_profile_setup.dart';
-import 'browse_jobs_screen.dart'; // ADDED IMPORT
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+import 'browse_jobs_screen.dart'; 
 
 class WorkerDashboard extends StatefulWidget {
   const WorkerDashboard({super.key});
@@ -74,11 +71,7 @@ class _WorkerDashboardState extends State<WorkerDashboard>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Offer $status!")),
         );
-<<<<<<< HEAD
         fetchOffers(); 
-=======
-        fetchOffers(); // Refresh the list
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
       }
     } catch (e) {
       print("Error responding to offer: $e");
@@ -90,18 +83,12 @@ class _WorkerDashboardState extends State<WorkerDashboard>
     return Scaffold(
       appBar: AppBar(
         backgroundColor: primaryNavy,
-        title: const Text(
-          'Worker Dashboard',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Worker Dashboard', style: TextStyle(color: Colors.white)),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit, color: Colors.white),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const WorkerProfileSetup()),
-              );
+              Navigator.push(context, MaterialPageRoute(builder: (context) => const WorkerProfileSetup()));
             },
           ),
           IconButton(
@@ -121,22 +108,14 @@ class _WorkerDashboardState extends State<WorkerDashboard>
           ],
         ),
       ),
-<<<<<<< HEAD
-      // --- NEW FLOATING ACTION BUTTON ---
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: accentOrange,
         onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const BrowseJobsScreen()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const BrowseJobsScreen()));
         },
         icon: const Icon(Icons.search, color: Colors.white),
         label: const Text("Browse Jobs", style: TextStyle(color: Colors.white)),
       ),
-      // ----------------------------------
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
       body: isLoading 
         ? const Center(child: CircularProgressIndicator())
         : TabBarView(
@@ -183,19 +162,13 @@ class _WorkerDashboardState extends State<WorkerDashboard>
                 Expanded(
                   child: Text(
                     job['title'] ?? 'Unknown Job',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: primaryNavy,
-                    ),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryNavy),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.message, color: primaryNavy),
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Chat feature coming soon!')),
-                    );
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chat feature coming soon!')));
                   },
                 ),
               ],
@@ -207,29 +180,11 @@ class _WorkerDashboardState extends State<WorkerDashboard>
               children: [
                 const Icon(Icons.location_on, size: 16, color: textGray),
                 const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    job['location'] ?? 'Unknown Location',
-                    style: const TextStyle(color: textGray),
-                  ),
-                ),
+                Expanded(child: Text(job['location'] ?? 'Unknown Location', style: const TextStyle(color: textGray))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-<<<<<<< HEAD
-                    '\$45/hr',
-=======
-                    '\$45/hr', // Hardcoded rate for now
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
-                    style: TextStyle(
-                      color: Colors.green.shade800,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(8)),
+                  child: Text('\$45/hr', style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -239,10 +194,7 @@ class _WorkerDashboardState extends State<WorkerDashboard>
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red),
-                        foregroundColor: Colors.red,
-                      ),
+                      style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.red), foregroundColor: Colors.red),
                       onPressed: () => respondToOffer(offer['_id'], 'rejected'),
                       child: const Text('Reject'),
                     ),
@@ -250,10 +202,7 @@ class _WorkerDashboardState extends State<WorkerDashboard>
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                      ),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                       onPressed: () => respondToOffer(offer['_id'], 'accepted'),
                       child: const Text('Accept'),
                     ),

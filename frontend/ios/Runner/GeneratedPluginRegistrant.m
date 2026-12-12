@@ -6,11 +6,12 @@
 
 #import "GeneratedPluginRegistrant.h"
 
-<<<<<<< HEAD
-@implementation GeneratedPluginRegistrant
+#if __has_include(<image_picker_ios/ImagePickerPlugin.h>)
+#import <image_picker_ios/ImagePickerPlugin.h>
+#else
+@import image_picker_ios;
+#endif
 
-+ (void)registerWithRegistry:(NSObject<FlutterPluginRegistry>*)registry {
-=======
 #if __has_include(<shared_preferences_foundation/SharedPreferencesPlugin.h>)
 #import <shared_preferences_foundation/SharedPreferencesPlugin.h>
 #else
@@ -20,8 +21,8 @@
 @implementation GeneratedPluginRegistrant
 
 + (void)registerWithRegistry:(NSObject<FlutterPluginRegistry>*)registry {
+  [ImagePickerPlugin registerWithRegistrar:[registry registrarForPlugin:@"ImagePickerPlugin"]];
   [SharedPreferencesPlugin registerWithRegistrar:[registry registrarForPlugin:@"SharedPreferencesPlugin"]];
->>>>>>> 6b0eab6bd42354a7a1f29a73de9f8d4251bccd98
 }
 
 @end
