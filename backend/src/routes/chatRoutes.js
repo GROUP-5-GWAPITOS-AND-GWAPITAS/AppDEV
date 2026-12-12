@@ -1,12 +1,12 @@
 const express = require('express');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenAI } = require('@google/genai'); // New SDK
 const Job = require('../models/Job'); 
 const WorkerProfile = require('../models/WorkerProfile'); 
 
 const router = express.Router();
 
-// Initialize Gemini with your free key
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// Initialize the new GenAI client
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 router.post('/chat', async (req, res) => {
     const { message } = req.body;
@@ -21,8 +21,8 @@ router.post('/chat', async (req, res) => {
         const jobContext = jobs.map(j => `- Job: ${j.title}, Status: ${j.status}, Location: ${j.location || 'Cagayan de Oro'}`).join('\n');
         const workerContext = workers.map(w => `- Worker: ${w.userId?.name || 'Unknown'}, Role: ${w.roleTitle}, Match: ${w.match}%, Skills: ${w.skills?.join(', ')}`).join('\n');
 
-        // 3. BUILD THE SYSTEM PROMPT
-        const systemPrompt = `
+        // 3. BUILD THE PROMPT
+        const prompt = `
         You are the SkillsShare AI assistant. You ONLY answer questions based on the data provided below. 
         If the user asks something not in the data, you must politely say: "I don't have information about that in the SkillsShare system."
         Keep answers brief, friendly, and professional.
@@ -32,17 +32,18 @@ router.post('/chat', async (req, res) => {
         
         CURRENT WORKERS:
         ${workerContext || "No workers available currently."}
+        
+        User Question: ${message}
         `;
 
-        // 4. CALL GEMINI (FIXED MODEL NAME)
-        const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" }); 
-        
-        const result = await model.generateContent(`${systemPrompt}\n\nUser Question: ${message}`);
-        const response = await result.response;
-        const reply = response.text();
+        // 4. CALL GEMINI (Using the new SDK syntax)
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.0-flash', // Using a stable model
+            contents: prompt,
+        });
 
         // 5. SEND BACK TO FLUTTER
-        res.json({ reply });
+        res.json({ reply: response.text });
 
     } catch (error) {
         console.error("Gemini Error:", error);
