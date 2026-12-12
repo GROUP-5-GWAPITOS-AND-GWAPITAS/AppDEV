@@ -5,10 +5,10 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const authRoutes = require('./routes/authRoutes.js'); // Added .js
-const jobRoutes = require('./routes/jobRoutes.js');   // Added .js
-const workerRoutes = require('./routes/workerRoutes.js'); // Added .js
-const chatRoutes = require('./routes/chatRoutes.js'); // Added .js
+const authRoutes = require('./routes/authRoutes.js'); 
+const jobRoutes = require('./routes/jobRoutes.js');   
+const workerRoutes = require('./routes/workerRoutes.js'); 
+const chatRoutes = require('./routes/chatRoutes.js'); 
 
 const app = express();
 const PORT = process.env.PORT || 3000;

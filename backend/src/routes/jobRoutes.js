@@ -1,26 +1,23 @@
 const express = require('express');
 const router = express.Router();
-const Job = require('../models/Job.js'); // Assuming you have a Job model
+const Job = require('../models/Job.js'); // Make sure .js is here
+
+// GET all jobs
+router.get('/jobs', async (req, res) => {
+    try {
+        const jobs = await Job.find();
+        res.json(jobs);
+    } catch (err) {
+        res.status(500).json({ error: "Failed to fetch jobs" });
+    }
+});
 
 // POST a new job
 router.post('/jobs', async (req, res) => {
     try {
-        const { title, description, category, budget, location } = req.body;
-        
-        const newJob = new Job({
-            title,
-            description,
-            category,
-            budget,
-            location,
-            status: "Finding pros..."
-            // clientId: req.user.id // If you have auth middleware
-        });
-
-        await newJob.save();
-        res.status(201).json({ message: "Job created", job: newJob });
-    } catch (error) {
-        console.error(error);
+        const newJob = await Job.create(req.body);
+        res.status(201).json(newJob);
+    } catch (err) {
         res.status(500).json({ error: "Failed to create job" });
     }
 });
