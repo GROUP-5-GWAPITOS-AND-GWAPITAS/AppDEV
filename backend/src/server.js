@@ -5,10 +5,10 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const authRoutes = require('./routes/authRoutes');
-const jobRoutes = require('./routes/jobRoutes');
-const workerRoutes = require('./routes/workerRoutes');
-const chatRoutes = require('./routes/chatRoutes'); // <-- NEW IMPORT
+const authRoutes = require('./routes/authRoutes.js'); // Added .js
+const jobRoutes = require('./routes/jobRoutes.js');   // Added .js
+const workerRoutes = require('./routes/workerRoutes.js'); // Added .js
+const chatRoutes = require('./routes/chatRoutes.js'); // Added .js
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,7 +20,7 @@ app.use(express.json());
 app.use('/api', authRoutes);
 app.use('/api', jobRoutes);
 app.use('/api', workerRoutes);
-app.use('/api', chatRoutes); // <-- NEW ROUTE CONNECTION
+app.use('/api', chatRoutes);
 
 // Database Connection
 connectDB().catch((err) => {
