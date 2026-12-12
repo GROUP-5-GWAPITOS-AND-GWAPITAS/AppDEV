@@ -31,7 +31,7 @@ class _ClientDashboardState extends State<ClientDashboard> {
     }
 
     try {
-      final res = await http.get(Uri.parse('http://localhost:3000/api/client/applications/$userId'));
+      final res = await http.get(Uri.parse('https://appdev-1-3wzb.onrender.com/api/client/applications/$userId'));
       if (res.statusCode == 200) {
         setState(() {
           applications = jsonDecode(res.body);
@@ -45,7 +45,7 @@ class _ClientDashboardState extends State<ClientDashboard> {
 
   Future<void> respondToApplication(String appId, String status) async {
     await http.post(
-      Uri.parse('http://localhost:3000/api/worker/offers/$appId/respond'),
+      Uri.parse('https://appdev-1-3wzb.onrender.com/api/worker/offers/$appId/respond'),
       headers: {"Content-Type": "application/json"},
       body: jsonEncode({"status": status}),
     );

@@ -45,7 +45,7 @@ class _WorkerDashboardState extends State<WorkerDashboard>
 
     try {
       final response = await http.get(
-        Uri.parse('http://localhost:3000/api/worker/offers/$workerId'),
+        Uri.parse('https://appdev-1-3wzb.onrender.com/api/worker/offers/$workerId'),
       );
       if (response.statusCode == 200) {
         setState(() {
@@ -62,7 +62,7 @@ class _WorkerDashboardState extends State<WorkerDashboard>
   Future<void> respondToOffer(String offerId, String status) async {
     try {
       final response = await http.post(
-        Uri.parse('http://localhost:3000/api/worker/offers/$offerId/respond'),
+        Uri.parse('https://appdev-1-3wzb.onrender.com/api/worker/offers/$offerId/respond'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({"status": status}),
       );

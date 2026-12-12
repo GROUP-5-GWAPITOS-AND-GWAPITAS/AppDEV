@@ -23,7 +23,7 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Future<void> fetchWorkers() async {
     setState(() => isLoading = true);
-    String url = 'http://localhost:3000/api/workers';
+    String url = 'https://appdev-1-3wzb.onrender.com/api/workers';
     if (widget.jobId != null) url += '?jobId=${widget.jobId}';
     final response = await http.get(Uri.parse(url));
     if (response.statusCode == 200) {
@@ -36,7 +36,7 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Future<void> shortlistWorker(String workerId) async {
     await http.post(
-      Uri.parse('http://localhost:3000/api/workers/shortlist'),
+      Uri.parse('https://appdev-1-3wzb.onrender.com/api/workers/shortlist'),
       headers: {"Content-Type": "application/json"},
       body: jsonEncode({"workerId": workerId}),
     );

@@ -26,7 +26,7 @@ class _WorkerProfileSetupState extends State<WorkerProfileSetup> {
 
     try {
       final res = await http.put(
-        Uri.parse('http://localhost:3000/api/worker/profile/$workerId'),
+        Uri.parse('https://appdev-1-3wzb.onrender.com/api/worker/profile/$workerId'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'roleTitle': _roleCtrl.text,

@@ -30,7 +30,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> login(String email, String password) async {
     final res = await http.post(
-      Uri.parse('http://localhost:3000/api/login'),
+      Uri.parse('https://appdev-1-3wzb.onrender.com:3000/api/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
@@ -57,7 +57,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> register(String name, String email, String password, String role) async {
     final res = await http.post(
-      Uri.parse('http://localhost:3000/api/register'),
+      Uri.parse('https://appdev-1-3wzb.onrender.com/api/register'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'name': name, 'email': email, 'password': password, 'role': role}),
     );

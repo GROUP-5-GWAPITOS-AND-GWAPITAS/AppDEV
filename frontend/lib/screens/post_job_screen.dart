@@ -40,7 +40,7 @@ class _PostJobScreenState extends State<PostJobScreen> {
     try {
       // Send data to your Express backend
       final response = await http.post(
-        Uri.parse('http://localhost:3000/api/jobs'), // Use 10.0.2.2 for Android Emulator
+        Uri.parse('https://appdev-1-3wzb.onrender.com/api/jobs'), // Use 10.0.2.2 for Android Emulator
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'title': _titleController.text,

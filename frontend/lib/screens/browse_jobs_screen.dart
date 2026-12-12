@@ -22,7 +22,7 @@ class _BrowseJobsScreenState extends State<BrowseJobsScreen> {
   Future<void> fetchAllJobs() async {
     setState(() => isLoading = true);
     try {
-      final response = await http.get(Uri.parse('http://localhost:3000/api/worker/all-jobs'));
+      final response = await http.get(Uri.parse('https://appdev-1-3wzb.onrender.com/api/worker/all-jobs'));
       if (response.statusCode == 200) {
         setState(() {
           jobs = jsonDecode(response.body);

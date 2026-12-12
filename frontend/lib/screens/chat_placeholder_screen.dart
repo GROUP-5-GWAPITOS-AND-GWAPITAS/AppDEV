@@ -28,7 +28,7 @@ class _ChatPlaceholderScreenState extends State<ChatPlaceholderScreen> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://localhost:3000/api/chat'), // Use 10.0.2.2 for Android
+        Uri.parse('https://appdev-1-3wzb.onrender.com/api/chat'), // Use 10.0.2.2 for Android
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'message': text}),
       );
