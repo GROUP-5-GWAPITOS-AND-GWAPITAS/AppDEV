@@ -14,29 +14,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  String _selectedRole = 'client'; // Default role
+  String _selectedRole = 'client';
   bool _isLoading = false;
 
-  void _handleRegister() async {
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRegister() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in all fields.'),
+          backgroundColor: errorColor,
+        ),
+      );
+      return;
+    }
+
     final auth = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLoading = true);
 
-    final success = await auth.register(
-      _nameController.text.trim(),
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
-      _selectedRole,
-    );
+    final success = await auth.register(name, email, password, _selectedRole);
 
     if (mounted) {
       setState(() => _isLoading = false);
       if (success) {
-        // Auto-login after successful registration
-        await auth.login(_emailController.text.trim(), _passwordController.text.trim());
-        if (mounted) Navigator.pop(context); // Go back to main app
+        await auth.login(email, password);
+        if (mounted) Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Registration failed. Email might be in use.'), backgroundColor: errorColor),
+          SnackBar(
+            content: Text(auth.lastError ?? 'Registration failed. Email might be in use.'),
+            backgroundColor: errorColor,
+          ),
         );
       }
     }
@@ -45,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgBackground,
+      backgroundColor: const Color(0xFFF5F3F6),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -73,7 +92,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 32),
 
-                // Form
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -135,7 +153,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 24),
                       SizedBox(
                         height: 48,
@@ -147,7 +165,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           child: _isLoading
-                              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2))
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2),
+                                )
                               : const Text("Create Account", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         ),
                       ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
-import 'register_screen.dart'; // <-- ADDED IMPORT
+import 'register_screen.dart';
 
 class SignInDashboard extends StatefulWidget {
   const SignInDashboard({super.key});
@@ -17,20 +17,40 @@ class _SignInDashboardState extends State<SignInDashboard> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  void _handleLogin() async {
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email and password'),
+          backgroundColor: errorColor,
+        ),
+      );
+      return;
+    }
+
     final auth = Provider.of<AuthProvider>(context, listen: false);
     setState(() => _isLoading = true);
 
-    final success = await auth.login(
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
-    );
+    final success = await auth.login(email, password);
 
     if (mounted) {
       setState(() => _isLoading = false);
       if (!success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invalid email or password'), backgroundColor: errorColor),
+          SnackBar(
+            content: Text(auth.lastError ?? 'Invalid email or password'),
+            backgroundColor: errorColor,
+          ),
         );
       }
     }
@@ -39,17 +59,16 @@ class _SignInDashboardState extends State<SignInDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgBackground,
+      backgroundColor: const Color(0xFFF5F3F6),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 450), // Responsive web width
+              constraints: const BoxConstraints(maxWidth: 450),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Top Branding
                   Container(
                     width: 48,
                     height: 48,
@@ -75,12 +94,11 @@ class _SignInDashboardState extends State<SignInDashboard> {
                   ),
                   const SizedBox(height: 32),
 
-                  // Login Form Card
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: surfaceWhite,
-                      borderRadius: BorderRadius.circular(16), // Modern rounded corners
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: outlineVariant),
                       boxShadow: [
                         BoxShadow(
@@ -93,7 +111,6 @@ class _SignInDashboardState extends State<SignInDashboard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Email
                         _buildLabel("Email"),
                         TextField(
                           controller: _emailController,
@@ -102,11 +119,11 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Password
                         _buildLabel("Password"),
                         TextField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
+                          onSubmitted: (_) => _handleLogin(),
                           decoration: _inputDecoration("Enter your password", Icons.lock_outline_rounded).copyWith(
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -119,7 +136,6 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Sign In Button
                         SizedBox(
                           height: 48,
                           child: ElevatedButton(
@@ -130,14 +146,17 @@ class _SignInDashboardState extends State<SignInDashboard> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             child: _isLoading
-                                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2))
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2),
+                                  )
                                 : const Text("Sign In", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                           ),
                         ),
-                        
+
                         const SizedBox(height: 16),
-                        
-                        // Register Link (FIXED)
+
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -145,8 +164,8 @@ class _SignInDashboardState extends State<SignInDashboard> {
                             GestureDetector(
                               onTap: () {
                                 Navigator.push(
-                                  context, 
-                                  MaterialPageRoute(builder: (_) => const RegisterScreen())
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const RegisterScreen()),
                                 );
                               },
                               child: const Text("Create one", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: accentOrangeText)),
@@ -155,7 +174,6 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         ),
                         const SizedBox(height: 24),
 
-                        // OR Divider
                         Row(
                           children: [
                             const Expanded(child: Divider(color: outlineVariant)),
@@ -168,7 +186,6 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Google Button
                         SizedBox(
                           height: 48,
                           child: OutlinedButton(
