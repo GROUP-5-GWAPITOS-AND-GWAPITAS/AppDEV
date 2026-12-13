@@ -2,13 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 
-const Color bgBackground = bgGray;
-const Color surfaceWhite = Colors.white;
-const Color outlineVariant = Color(0xFFE5E7EB);
-const Color onSurfaceVariant = textGray;
-const Color successContainer = Color(0xFFE6F7F2);
-const Color successGreen = Color(0xFF0F766E);
-
 class WorkerProfileScreen extends StatefulWidget {
   final Map<String, dynamic> worker;
   final bool isOwnProfile;

@@ -1,10 +1,25 @@
 const express = require('express');
-const { getJobs, postJob, seedData } = require('../controllers/jobController');
-
 const router = express.Router();
+const Job = require('../models/Job.js'); // Make sure .js is here
 
-router.get('/jobs', getJobs);
-router.post('/jobs', postJob);
-router.get('/seed', seedData);
+// GET all jobs
+router.get('/jobs', async (req, res) => {
+    try {
+        const jobs = await Job.find();
+        res.json(jobs);
+    } catch (err) {
+        res.status(500).json({ error: "Failed to fetch jobs" });
+    }
+});
+
+// POST a new job
+router.post('/jobs', async (req, res) => {
+    try {
+        const newJob = await Job.create(req.body);
+        res.status(201).json(newJob);
+    } catch (err) {
+        res.status(500).json({ error: "Failed to create job" });
+    }
+});
 
 module.exports = router;

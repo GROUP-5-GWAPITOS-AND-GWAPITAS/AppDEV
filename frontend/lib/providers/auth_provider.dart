@@ -1,28 +1,31 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/api_helper.dart';
 
 class AuthProvider extends ChangeNotifier {
   String? _token;
   String? _userName;
   String? _userRole;
   String? _workerProfileId;
-<<<<<<< HEAD
   String? _userId;
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+  String? _lastError;
+  bool _isInitialized = false;
 
+  bool get isInitialized => _isInitialized;
   bool get isAuthenticated => _token != null;
+  bool get isAdmin => isAuthenticated && _userRole == 'admin';
+  String? get token => _token;
   String? get userName => _userName;
   String? get userRole => _userRole;
   String? get workerProfileId => _workerProfileId;
-<<<<<<< HEAD
   String? get userId => _userId;
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+  String? get lastError => _lastError;
 
-  AuthProvider() { _loadToken(); }
+  AuthProvider() {
+    _loadToken();
+  }
 
   Future<void> _loadToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -30,74 +33,105 @@ class AuthProvider extends ChangeNotifier {
     _userName = prefs.getString('userName');
     _userRole = prefs.getString('userRole');
     _workerProfileId = prefs.getString('workerProfileId');
-<<<<<<< HEAD
     _userId = prefs.getString('userId');
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+    _isInitialized = true;
     notifyListeners();
   }
 
   Future<bool> login(String email, String password) async {
-    final res = await http.post(
-      Uri.parse('http://localhost:3000/api/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
-    if (res.statusCode == 200) {
-      final data = jsonDecode(res.body);
-      _token = data['token'];
-      _userName = data['user']['name'];
-      _userRole = data['user']['role'];
-      _workerProfileId = data['user']['workerProfileId'];
-<<<<<<< HEAD
-      _userId = data['user']['id']; // Might be null if backend didn't send it
+    _lastError = null;
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$apiBaseUrl/api/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email, 'password': password}),
+          )
+          .timeout(apiTimeout);
 
-      final prefs = await SharedPreferences.getInstance();
-      
-      // Only save if not null
-      if (_token != null) await prefs.setString('token', _token!);
-      if (_userName != null) await prefs.setString('userName', _userName!);
-      if (_userRole != null) await prefs.setString('userRole', _userRole!);
-      if (_workerProfileId != null) await prefs.setString('workerProfileId', _workerProfileId!);
-      if (_userId != null) await prefs.setString('userId', _userId!);
-=======
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final user = data['user'] ?? {};
+        _token = data['token']?.toString();
+        _userName = user['name']?.toString();
+        _userRole = user['role']?.toString();
+        _workerProfileId = user['workerProfileId']?.toString();
+        _userId = (user['id'] ?? user['_id'])?.toString();
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('token', _token!);
-      await prefs.setString('userName', _userName!);
-      await prefs.setString('userRole', _userRole!);
-      if (_workerProfileId != null) {
-        await prefs.setString('workerProfileId', _workerProfileId!);
+        final prefs = await SharedPreferences.getInstance();
+        if (_token != null) await prefs.setString('token', _token!);
+        if (_userName != null) await prefs.setString('userName', _userName!);
+        if (_userRole != null) await prefs.setString('userRole', _userRole!);
+        if (_workerProfileId != null) {
+          await prefs.setString('workerProfileId', _workerProfileId!);
+        }
+        if (_userId != null) await prefs.setString('userId', _userId!);
+
+        notifyListeners();
+        return true;
+      } else {
+        try {
+          final body = jsonDecode(res.body);
+          _lastError = body['error']?.toString() ?? 'Invalid email or password.';
+        } catch (_) {
+          _lastError = 'Invalid email or password.';
+        }
+        return false;
       }
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
-      
-      notifyListeners();
-      return true;
+    } catch (e) {
+      _lastError = friendlyApiError(e);
+      return false;
     }
-    return false;
   }
 
-  Future<bool> register(String name, String email, String password, String role) async {
-    final res = await http.post(
-      Uri.parse('http://localhost:3000/api/register'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'name': name, 'email': email, 'password': password, 'role': role}),
-    );
-    return res.statusCode == 201;
+  Future<bool> register(
+    String name,
+    String email,
+    String password,
+    String role,
+  ) async {
+    _lastError = null;
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$apiBaseUrl/api/register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name,
+              'email': email,
+              'password': password,
+              'role': role,
+            }),
+          )
+          .timeout(apiTimeout);
+
+      if (res.statusCode == 201 || res.statusCode == 200) {
+        return true;
+      }
+      try {
+        final body = jsonDecode(res.body);
+        _lastError =
+            body['error']?.toString() ?? 'Registration failed. Email might be in use.';
+      } catch (_) {
+        _lastError = 'Registration failed. Email might be in use.';
+      }
+      return false;
+    } catch (e) {
+      _lastError = friendlyApiError(e);
+      return false;
+    }
   }
 
   Future<void> loginWithGoogle() async {
     _token = "fake_google_token_123";
     _userName = "Google User";
-<<<<<<< HEAD
-    _userRole = "client"; 
-=======
-    _userRole = "client"; // Default to client for Google Login
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+    _userRole = "client";
+    _userId ??= "google_client_user";
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token', _token!);
     await prefs.setString('userName', _userName!);
     await prefs.setString('userRole', _userRole!);
+    await prefs.setString('userId', _userId!);
     notifyListeners();
   }
 
@@ -106,10 +140,8 @@ class AuthProvider extends ChangeNotifier {
     _userName = null;
     _userRole = null;
     _workerProfileId = null;
-<<<<<<< HEAD
     _userId = null;
-=======
->>>>>>> 442337e284513d10fd81b7622f5f6d52596e3e26
+    _lastError = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     notifyListeners();

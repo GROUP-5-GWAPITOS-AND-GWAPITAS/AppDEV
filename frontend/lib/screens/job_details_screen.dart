@@ -5,15 +5,6 @@ import 'package:http/http.dart' as http;
 
 import '../core/theme.dart';
 
-const Color bgBackground = bgGray;
-const Color surfaceWhite = Colors.white;
-const Color outlineVariant = Color(0xFFE5E7EB);
-const Color onSurfaceVariant = textGray;
-const Color warningContainer = Color(0xFFFFF7ED);
-const Color onWarningContainer = Color(0xFF9A3412);
-const Color successContainer = Color(0xFFE6F7F2);
-const Color successGreen = Color(0xFF0F766E);
-
 class JobDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> job;
 

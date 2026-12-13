@@ -1,120 +1,251 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 import '../core/theme.dart';
+import '../providers/auth_provider.dart';
+import 'register_screen.dart';
 
 class SignInDashboard extends StatefulWidget {
   const SignInDashboard({super.key});
+
   @override
   State<SignInDashboard> createState() => _SignInDashboardState();
 }
 
 class _SignInDashboardState extends State<SignInDashboard> {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
-  final nameCtrl = TextEditingController();
-  bool isRegistering = false;
-  String error = "";
-  bool isPasswordVisible = false;
-  String selectedRole = 'client'; // Default role
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isLoading = false;
+  bool _obscurePassword = true;
 
-  void submit() async {
-    setState(() => error = "");
-    final auth = context.read<AuthProvider>();
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
-    if (isRegistering) {
-      // 1. Create the account
-      final success = await auth.register(
-        nameCtrl.text, 
-        emailCtrl.text, 
-        passCtrl.text,
-        selectedRole 
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email and password'),
+          backgroundColor: errorColor,
+        ),
       );
-      
-      if (success) {
-        // 2. Wait 1 second for the backend to save the Worker Profile
-        await Future.delayed(const Duration(seconds: 1));
-        
-        // 3. Log in to grab the token and workerProfileId
-        final loginSuccess = await auth.login(emailCtrl.text, passCtrl.text);
-        if (!loginSuccess) {
-          setState(() => error = "Account created, but login failed. Please try signing in.");
-        }
-      } else {
-        setState(() => error = "Email already exists or error occurred.");
+      return;
+    }
+
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    setState(() => _isLoading = true);
+
+    final success = await auth.login(email, password);
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+      if (!success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(auth.lastError ?? 'Invalid email or password'),
+            backgroundColor: errorColor,
+          ),
+        );
       }
-    } else {
-      final success = await auth.login(emailCtrl.text, passCtrl.text);
-      if (!success) setState(() => error = "Invalid email or password");
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F3F6),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.work, size: 80, color: primaryNavy),
-                const SizedBox(height: 16),
-                RichText(
-                  text: const TextSpan(
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryNavy),
-                    children: [
-                      TextSpan(text: "WORK "),
-                      TextSpan(text: "| ", style: TextStyle(color: accentOrange)),
-                      TextSpan(text: "MATCH"),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(isRegistering ? "Create a new account." : "Sign in to find the best pros.", style: const TextStyle(color: textGray)),
-                const SizedBox(height: 40),
-
-                if (isRegistering) ...[
-                  TextField(controller: nameCtrl, decoration: InputDecoration(labelText: "Full Name", prefixIcon: const Icon(Icons.person), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), filled: true, fillColor: Colors.white)),
-                  const SizedBox(height: 16),
-                  
-                  // --- ROLE DROPDOWN ADDED HERE ---
-                  DropdownButtonFormField<String>(
-                    value: selectedRole,
-                    decoration: InputDecoration(
-                      labelText: "I am a...",
-                      prefixIcon: const Icon(Icons.badge),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 450),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: primaryNavy,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'client', child: Text('Client (Hiring)')),
-                      DropdownMenuItem(value: 'worker', child: Text('Worker (Finding Jobs)')),
-                    ],
-                    onChanged: (val) => setState(() => selectedRole = val!),
+                    child: const Icon(Icons.business_center_rounded, color: surfaceWhite, size: 26),
                   ),
                   const SizedBox(height: 16),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text("WORK ", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryNavy)),
+                      Text("|", style: TextStyle(fontSize: 24, color: accentOrange, fontWeight: FontWeight.bold)),
+                      Text(" MATCH", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryNavy)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    "Sign in to find the best pros.",
+                    style: TextStyle(fontSize: 14, color: onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 32),
+
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: surfaceWhite,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: outlineVariant),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryNavy.withOpacity(0.09),
+                          blurRadius: 32,
+                          offset: const Offset(0, 10),
+                        )
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildLabel("Email"),
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: _inputDecoration("you@example.com", Icons.mail_outline_rounded),
+                        ),
+                        const SizedBox(height: 16),
+
+                        _buildLabel("Password"),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          onSubmitted: (_) => _handleLogin(),
+                          decoration: _inputDecoration("Enter your password", Icons.lock_outline_rounded).copyWith(
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                color: onSurfaceVariant,
+                              ),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _handleLogin,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryNavy,
+                              foregroundColor: surfaceWhite,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: _isLoading
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2),
+                                  )
+                                : const Text("Sign In", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text("Don't have an account? ", style: TextStyle(fontSize: 13, color: onSurfaceVariant)),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                                );
+                              },
+                              child: const Text("Create one", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: accentOrangeText)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        Row(
+                          children: [
+                            const Expanded(child: Divider(color: outlineVariant)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text("OR", style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: onSurfaceVariant.withOpacity(0.8))),
+                            ),
+                            const Expanded(child: Divider(color: outlineVariant)),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        SizedBox(
+                          height: 48,
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final auth = Provider.of<AuthProvider>(context, listen: false);
+                              await auth.loginWithGoogle();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: surfaceWhite,
+                              foregroundColor: primaryNavy,
+                              side: const BorderSide(color: outlineVariant),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 28),
+                                SizedBox(width: 8),
+                                Text("Continue with Google", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-
-                TextField(controller: emailCtrl, decoration: InputDecoration(labelText: "Email", prefixIcon: const Icon(Icons.email_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), filled: true, fillColor: Colors.white)),
-                const SizedBox(height: 16),
-                TextField(controller: passCtrl, obscureText: !isPasswordVisible, decoration: InputDecoration(labelText: "Password", prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(icon: Icon(isPasswordVisible ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => isPasswordVisible = !isPasswordVisible)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), filled: true, fillColor: Colors.white)),
-                if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error, style: const TextStyle(color: Colors.red))),
-                const SizedBox(height: 24),
-
-                SizedBox(width: double.infinity, height: 56, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: primaryNavy, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: submit, child: Text(isRegistering ? "Create Account" : "Sign In", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)))),
-                const SizedBox(height: 16),
-                TextButton(onPressed: () => setState(() => isRegistering = !isRegistering), child: Text(isRegistering ? "Already have an account? Sign In" : "Don't have an account? Create one", style: const TextStyle(color: primaryNavy, fontWeight: FontWeight.bold))),
-                const SizedBox(height: 24),
-                const Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text("OR", style: TextStyle(color: textGray))), Expanded(child: Divider())]),
-                const SizedBox(height: 24),
-                SizedBox(width: double.infinity, height: 56, child: ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, side: BorderSide(color: Colors.grey.shade300), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), icon: const Icon(Icons.g_mobiledata, size: 40, color: Colors.blue), label: const Text("Continue with Google", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)), onPressed: () => context.read<AuthProvider>().loginWithGoogle())),
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6.0),
+      child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primaryNavy)),
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: onSurfaceVariant, size: 20),
+      filled: true,
+      fillColor: surfaceWhite,
+      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: primaryNavy, width: 2),
       ),
     );
   }
