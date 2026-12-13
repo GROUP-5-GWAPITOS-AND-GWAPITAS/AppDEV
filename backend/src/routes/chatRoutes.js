@@ -38,7 +38,7 @@ router.post('/chat', async (req, res) => {
 
         // 4. CALL GEMINI (Using the new SDK syntax)
         const response = await ai.models.generateContent({
-            model: 'gemini-2.0-flash', // Using a stable model
+            model: 'gemini-3.8-flash', // Using a stable model
             contents: prompt,
         });
 
