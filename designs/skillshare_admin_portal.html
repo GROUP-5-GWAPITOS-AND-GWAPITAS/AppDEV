@@ -1,0 +1,591 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillShare — Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-coral': '#E11D48',
+        'on-brand-coral': '#FFFFFF',
+        'footer-bg': '#1D253E',
+        'on-footer': '#E2E8F0',
+        'footer-muted': '#94A3B8',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#166534',
+        'tag-mint-bg': '#E6F7F2',
+        'tag-mint-text': '#0F766E',
+        'tag-blue-bg': '#EEF2FF',
+        'tag-blue-text': '#3730A3',
+        'tag-rose-bg': '#FDF2F8',
+        'tag-rose-text': '#BE185D',
+        'light-primary': '#102175',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2B3A8C',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#575C7E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D0D5FD',
+        'light-on-secondary-container': '#141937',
+        'light-tertiary': '#4C1F00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#6E3000',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F8FC',
+        'light-on-background': '#1B1B21',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9E1',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2FA',
+        'light-surface-container': '#EFEDF5',
+        'light-surface-container-high': '#E9E7EF',
+        'light-surface-container-highest': '#E4E1E9',
+        'light-on-surface': '#1B1B21',
+        'light-surface-variant': '#E2E1EF',
+        'light-on-surface-variant': '#454651',
+        'light-outline': '#767683',
+        'light-outline-variant': '#D5D8E4',
+        'light-inverse-surface': '#303036',
+        'light-inverse-on-surface': '#F2EFF7',
+        'light-inverse-primary': '#BAC3FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#BAC3FF',
+        'dark-on-primary': '#16277A',
+        'dark-primary-container': '#2B3A8C',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C0C4EB',
+        'dark-on-secondary': '#292E4D',
+        'dark-secondary-container': '#424768',
+        'dark-on-secondary-container': '#FFFFFF',
+        'dark-tertiary': '#FFB68C',
+        'dark-on-tertiary': '#532200',
+        'dark-tertiary-container': '#6E3000',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121318',
+        'dark-on-background': '#E4E1E9',
+        'dark-surface': '#1B1B21',
+        'dark-surface-dim': '#121318',
+        'dark-surface-bright': '#39393F',
+        'dark-surface-container-lowest': '#0D0E13',
+        'dark-surface-container-low': '#1B1B21',
+        'dark-surface-container': '#1F1F25',
+        'dark-surface-container-high': '#29292F',
+        'dark-surface-container-highest': '#34343A',
+        'dark-on-surface': '#E4E1E9',
+        'dark-surface-variant': '#454651',
+        'dark-on-surface-variant': '#C6C5D3',
+        'dark-outline': '#8F909D',
+        'dark-outline-variant': '#454651',
+        'dark-inverse-surface': '#E4E1E9',
+        'dark-inverse-on-surface': '#303036',
+        'dark-inverse-primary': '#4958AB',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-xl h-20 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="../skillshare-jobs/SkillShareJobs.html" class="flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+            <span class="font-headline text-headline-md text-brand-coral">/</span>
+            <span class="font-headline text-headline-md tracking-tight text-light-on-surface">SKILLSHARE</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-lg">
+            <a href="../skillshare-jobs/SkillShareJobs.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Jobs</a>
+            <a href="../skillshare-profile/SkillShareProfile.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Local Pros</a>
+            <a href="../skillshare-job-details/SkillShareJobDetails.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Job Details</a>
+            <a href="SkillShareAdmin.html" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary pb-1">Admin Portal</a>
+          </nav>
+        </div>
+
+        <form class="hidden lg:flex items-center flex-1 max-w-md bg-light-surface border border-light-outline-variant rounded-full pl-gutter-md pr-1.5 py-1 shadow-sm">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant mr-gutter-sm" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search job postings or clients..." class="w-full border-0 bg-transparent p-0 text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm transition-colors duration-state-change hover:bg-light-primary-container">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Search</span>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <button type="button" class="hidden sm:inline-flex items-center gap-gutter-xs text-light-on-surface hover:text-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Support</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <a href="../skillshare-profile/SkillShareProfile.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface text-light-primary border border-light-primary px-gutter-lg py-gutter-sm transition-colors duration-state-change hover:bg-light-surface-container-low">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Admin</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-xl py-section flex flex-col gap-gutter-lg">
+
+      <!-- Page Header & Filter Tabs -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Job Postings &amp; Approvals</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-1">
+            Review incoming client repair requests before they are published to Work | Match.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist" aria-label="Filter postings by status">
+          <button type="button" data-filter="all" class="status-tab rounded-full bg-light-primary text-light-on-primary px-gutter-md py-1.5 font-label text-label-md transition-colors">All Jobs</button>
+          <button type="button" data-filter="Pending" class="status-tab rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant px-gutter-md py-1.5 font-label text-label-md hover:border-light-primary transition-colors">Pending</button>
+          <button type="button" data-filter="Approved" class="status-tab rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant px-gutter-md py-1.5 font-label text-label-md hover:border-light-primary transition-colors">Approved</button>
+          <button type="button" data-filter="Rejected" class="status-tab rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant px-gutter-md py-1.5 font-label text-label-md hover:border-light-primary transition-colors">Rejected</button>
+        </div>
+      </div>
+
+      <!-- Summary Metric Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-lg">
+        <div class="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-lg shadow-sm flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-md text-light-on-surface-variant">Total Jobs</p>
+            <p id="metric-total" class="font-headline text-headline-lg text-light-on-surface mt-1 tabular-nums">5</p>
+          </div>
+          <span class="w-10 h-10 rounded-md bg-tag-blue-bg text-tag-blue-text flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">work</span>
+          </span>
+        </div>
+
+        <div class="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-lg shadow-sm flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-md text-light-on-surface-variant">Approved</p>
+            <p id="metric-approved" class="font-headline text-headline-lg text-success mt-1 tabular-nums">2</p>
+          </div>
+          <span class="w-10 h-10 rounded-md bg-success-container text-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+          </span>
+        </div>
+
+        <div class="rounded-lg bg-light-surface border border-light-outline-variant p-gutter-lg shadow-sm flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-md text-light-on-surface-variant">Pending Approvals</p>
+            <p id="metric-pending" class="font-headline text-headline-lg text-brand-coral mt-1 tabular-nums">3</p>
+          </div>
+          <span class="w-10 h-10 rounded-md bg-tag-rose-bg text-tag-rose-text flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pending_actions</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Job Postings Approval Table -->
+      <section class="rounded-lg bg-light-surface border border-light-outline-variant shadow-sm overflow-x-auto">
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Job Title</span>
+                </th>
+                <th scope="col" class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Client</span>
+                </th>
+                <th scope="col" class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Location</span>
+                </th>
+                <th scope="col" class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Submitted</span>
+                </th>
+                <th scope="col" class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Status</span>
+                </th>
+                <th scope="col" class="px-gutter-lg py-gutter-md text-right">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="postings-tbody" class="divide-y divide-light-outline-variant">
+              <tr data-id="1" data-title="Cross Circuit — Residential Wiring" data-status="Pending" class="posting-row hover:bg-light-surface-container-low transition-colors">
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Cross Circuit — Residential Wiring</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Elena Reyes</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dapitan</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Dec 13, 2026</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="status-badge inline-flex items-center rounded-full bg-tag-rose-bg text-tag-rose-text px-gutter-md py-1 font-label text-label-sm">Pending</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button type="button" class="action-approve rounded-full bg-success text-on-success px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Approve</button>
+                    <button type="button" class="action-reject rounded-full bg-light-error text-light-on-error px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Reject</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-id="2" data-title="Kitchen Sink Leak &amp; P-Trap" data-status="Pending" class="posting-row hover:bg-light-surface-container-low transition-colors">
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Kitchen Sink Leak &amp; P-Trap</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Carmen Bautista</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cagayan de Oro</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Dec 12, 2026</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="status-badge inline-flex items-center rounded-full bg-tag-rose-bg text-tag-rose-text px-gutter-md py-1 font-label text-label-sm">Pending</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button type="button" class="action-approve rounded-full bg-success text-on-success px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Approve</button>
+                    <button type="button" class="action-reject rounded-full bg-light-error text-light-on-error px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Reject</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-id="3" data-title="Roof Gutter Waterproofing" data-status="Pending" class="posting-row hover:bg-light-surface-container-low transition-colors">
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Roof Gutter Waterproofing</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Dante Navarro</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Iligan City</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Dec 12, 2026</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="status-badge inline-flex items-center rounded-full bg-tag-rose-bg text-tag-rose-text px-gutter-md py-1 font-label text-label-sm">Pending</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button type="button" class="action-approve rounded-full bg-success text-on-success px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Approve</button>
+                    <button type="button" class="action-reject rounded-full bg-light-error text-light-on-error px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Reject</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-id="4" data-title="Site Construction Supervisor" data-status="Approved" class="posting-row hover:bg-light-surface-container-low transition-colors">
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Site Construction Supervisor</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Marco Villanueva</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cagayan de Oro</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Dec 11, 2026</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="status-badge inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-md py-1 font-label text-label-sm">Approved</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button type="button" disabled class="action-approve rounded-full bg-success text-on-success px-gutter-md py-1 font-label text-label-md opacity-40 cursor-not-allowed">Approve</button>
+                    <button type="button" class="action-reject rounded-full bg-light-error text-light-on-error px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Reject</button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr data-id="5" data-title="Custom Cabinet Hinge Restoration" data-status="Approved" class="posting-row hover:bg-light-surface-container-low transition-colors">
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Custom Cabinet Hinge Restoration</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Rafael Mendoza</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dapitan</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Dec 10, 2026</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span class="status-badge inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-md py-1 font-label text-label-sm">Approved</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md text-right">
+                  <div class="inline-flex items-center gap-gutter-sm">
+                    <button type="button" disabled class="action-approve rounded-full bg-success text-on-success px-gutter-md py-1 font-label text-label-md opacity-40 cursor-not-allowed">Approve</button>
+                    <button type="button" class="action-reject rounded-full bg-light-error text-light-on-error px-gutter-md py-1 font-label text-label-md hover:opacity-90 transition-opacity">Reject</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Shared Dark Blue Footer -->
+    <footer class="bg-footer-bg text-on-footer mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-xl py-section">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl pb-gutter-xl border-b border-footer-muted/20">
+          <div class="md:col-span-4 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-1">
+              <span class="font-headline text-headline-md text-brand-coral">/</span>
+              <span class="font-headline text-headline-md tracking-tight text-on-footer">SKILLSHARE</span>
+            </div>
+            <p class="font-body text-body-sm text-footer-muted max-w-xs">
+              Connecting homeowners and businesses with verified local tradespeople for fast, reliable repairs.
+            </p>
+            <div>
+              <p class="font-label text-label-sm text-on-footer mb-gutter-sm">Follow Us</p>
+              <div class="flex items-center gap-gutter-sm">
+                <a href="#" aria-label="Facebook" class="w-8 h-8 rounded-full bg-on-footer/10 flex items-center justify-center hover:bg-on-footer/20 transition-colors">
+                  <span class="font-label text-label-sm">f</span>
+                </a>
+                <a href="#" aria-label="X" class="w-8 h-8 rounded-full bg-on-footer/10 flex items-center justify-center hover:bg-on-footer/20 transition-colors">
+                  <span class="font-label text-label-sm">X</span>
+                </a>
+                <a href="#" aria-label="LinkedIn" class="w-8 h-8 rounded-full bg-on-footer/10 flex items-center justify-center hover:bg-on-footer/20 transition-colors">
+                  <span class="font-label text-label-sm">in</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-lg text-on-footer">Home</h3>
+            <a href="../skillshare-jobs/SkillShareJobs.html" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Browse Jobs</a>
+            <a href="../skillshare-profile/SkillShareProfile.html" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Local Pros</a>
+            <a href="../skillshare-job-details/SkillShareJobDetails.html" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Trending Repairs</a>
+            <a href="SkillShareAdmin.html" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Admin Portal</a>
+          </div>
+
+          <div class="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-lg text-on-footer">About</h3>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">About SkillShare</a>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Work | Match Verification</a>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Contact Support</a>
+          </div>
+
+          <div class="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-lg text-on-footer">Information</h3>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">FAQ</a>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Terms of Use</a>
+            <a href="#" class="font-body text-body-sm text-footer-muted hover:text-on-footer">Privacy Policy</a>
+          </div>
+        </div>
+
+        <p class="pt-gutter-lg text-center font-body text-label-sm text-footer-muted">
+          © 2026 SKILLSHARE | WORK MATCH. All Rights Reserved.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" hidden class="fixed inset-0 z-50 bg-light-scrim/50 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-md rounded-lg bg-light-surface border border-light-outline-variant p-gutter-xl shadow-lg">
+      <h2 id="modal-title" class="font-headline text-headline-md text-light-on-surface mb-gutter-sm">Confirm Decision</h2>
+      <p id="modal-body" class="font-body text-body-md text-light-on-surface-variant mb-gutter-xl text-pretty">
+        Are you sure you want to update this job posting?
+      </p>
+      <div class="flex items-center justify-end gap-gutter-sm">
+        <button id="modal-cancel" type="button" class="rounded-full bg-light-surface text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-xs font-label text-label-md hover:bg-light-surface-container-low">Cancel</button>
+        <button id="modal-confirm" type="button" class="rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-xs font-label text-label-md hover:opacity-90">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('confirm-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalBody = document.getElementById('modal-body');
+      const modalConfirm = document.getElementById('modal-confirm');
+      const modalCancel = document.getElementById('modal-cancel');
+      const tabs = document.querySelectorAll('.status-tab');
+      const rows = document.querySelectorAll('.posting-row');
+
+      let pendingRow = null;
+      let pendingAction = null;
+      let currentFilter = 'all';
+
+      function updateMetrics() {
+        let approved = 0;
+        let pending = 0;
+        rows.forEach(r => {
+          const st = r.getAttribute('data-status');
+          if (st === 'Approved') approved++;
+          if (st === 'Pending') pending++;
+        });
+        document.getElementById('metric-total').textContent = String(rows.length);
+        document.getElementById('metric-approved').textContent = String(approved);
+        document.getElementById('metric-pending').textContent = String(pending);
+      }
+
+      function applyFilter() {
+        rows.forEach(r => {
+          const st = r.getAttribute('data-status');
+          r.hidden = currentFilter !== 'all' && st !== currentFilter;
+        });
+      }
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', function () {
+          currentFilter = tab.getAttribute('data-filter');
+          tabs.forEach(t => {
+            const active = t === tab;
+            t.classList.toggle('bg-light-primary', active);
+            t.classList.toggle('text-light-on-primary', active);
+            t.classList.toggle('bg-light-surface', !active);
+            t.classList.toggle('text-light-on-surface-variant', !active);
+            t.classList.toggle('border', !active);
+            t.classList.toggle('border-light-outline-variant', !active);
+          });
+          applyFilter();
+        });
+      });
+
+      function openConfirm(row, action) {
+        pendingRow = row;
+        pendingAction = action;
+        const title = row.getAttribute('data-title');
+        const isApprove = action === 'Approved';
+        modalTitle.textContent = isApprove ? 'Confirm Approval' : 'Confirm Rejection';
+        modalBody.textContent = isApprove
+          ? `Approve "${title}" so verified local pros can view and apply immediately?`
+          : `Reject "${title}" and notify the client that this posting cannot go live?`;
+        modalConfirm.className = isApprove
+          ? 'rounded-full bg-success text-on-success px-gutter-lg py-gutter-xs font-label text-label-md hover:opacity-90'
+          : 'rounded-full bg-light-error text-light-on-error px-gutter-lg py-gutter-xs font-label text-label-md hover:opacity-90';
+        modalConfirm.textContent = isApprove ? 'Confirm Approval' : 'Confirm Rejection';
+        modal.hidden = false;
+      }
+
+      rows.forEach(row => {
+        row.querySelector('.action-approve').addEventListener('click', () => openConfirm(row, 'Approved'));
+        row.querySelector('.action-reject').addEventListener('click', () => openConfirm(row, 'Rejected'));
+      });
+
+      modalCancel.addEventListener('click', () => { modal.hidden = true; });
+      modalConfirm.addEventListener('click', () => {
+        if (!pendingRow || !pendingAction) return;
+        pendingRow.setAttribute('data-status', pendingAction);
+        const badge = pendingRow.querySelector('.status-badge');
+        const btnApprove = pendingRow.querySelector('.action-approve');
+        const btnReject = pendingRow.querySelector('.action-reject');
+
+        if (pendingAction === 'Approved') {
+          badge.textContent = 'Approved';
+          badge.className = 'status-badge inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-md py-1 font-label text-label-sm';
+          btnApprove.disabled = true;
+          btnApprove.classList.add('opacity-40', 'cursor-not-allowed');
+          btnReject.disabled = false;
+          btnReject.classList.remove('opacity-40', 'cursor-not-allowed');
+        } else {
+          badge.textContent = 'Rejected';
+          badge.className = 'status-badge inline-flex items-center rounded-full bg-light-error-container text-light-on-error-container px-gutter-md py-1 font-label text-label-sm';
+          btnReject.disabled = true;
+          btnReject.classList.add('opacity-40', 'cursor-not-allowed');
+          btnApprove.disabled = false;
+          btnApprove.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
+
+        updateMetrics();
+        applyFilter();
+        modal.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>
