@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/responsive_widgets.dart';
 import '../widgets/worker_card.dart';
+import 'direct_message_screen.dart';
 
 class JobDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> job;
@@ -189,9 +190,16 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     final status = _job['status']?.toString() ?? 'Finding pros...';
     final isCompleted = status.toLowerCase() == 'completed';
     final skills = List<String>.from(_job['requiredSkills'] ?? []);
+    final clientObj = _job['clientId'];
+    final clientId = clientObj is Map
+        ? (clientObj['_id'] ?? clientObj['id'] ?? 'client').toString()
+        : (clientObj?.toString() ?? 'client');
+    final clientName = clientObj is Map
+        ? (clientObj['name']?.toString() ?? 'Client')
+        : (_job['clientName']?.toString() ?? _job['client']?.toString() ?? 'Client');
 
     return Scaffold(
-      backgroundColor: desktopOuterGrey,
+      backgroundColor: const Color(0xFFF5F3F6),
       appBar: AppBar(
         backgroundColor: surfaceWhite,
         elevation: 0,
@@ -205,8 +213,18 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
           child: Divider(height: 1, color: outlineVariant),
         ),
       ),
-      body: ResponsiveConstrainedBody(
-        child: RefreshIndicator(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        color: const Color(0xFFF5F3F6),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Container(
+              width: double.infinity,
+              height: double.infinity,
+              color: bgBackground,
+              child: RefreshIndicator(
           onRefresh: _fetchMatchedWorkers,
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -358,49 +376,92 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                       ),
                     ],
                     const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton.icon(
-                        onPressed: (isCompleted || _isCompleting)
-                            ? null
-                            : _markAsComplete,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              isCompleted ? successGreen : accentOrange,
-                          disabledBackgroundColor: isCompleted
-                              ? successGreen
-                              : accentOrange.withOpacity(0.7),
-                          foregroundColor:
-                              isCompleted ? surfaceWhite : primaryNavy,
-                          disabledForegroundColor:
-                              isCompleted ? surfaceWhite : primaryNavy,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: _isCompleting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: primaryNavy,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                final currentUserId =
+                                    context.read<AuthProvider>().userId ?? '';
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DirectMessageScreen(
+                                      jobId: _jobId ?? '',
+                                      senderId: currentUserId,
+                                      receiverId: clientId,
+                                      receiverName: clientName,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: primaryNavy,
+                                side: const BorderSide(color: primaryNavy),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                              )
-                            : Icon(
-                                isCompleted
-                                    ? Icons.check_circle_rounded
-                                    : Icons.task_alt_rounded,
                               ),
-                        label: Text(
-                          isCompleted ? 'Completed' : 'Mark as Complete',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                              label: const Text(
+                                'Message Client',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: (isCompleted || _isCompleting)
+                                  ? null
+                                  : _markAsComplete,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor:
+                                    isCompleted ? successGreen : accentOrange,
+                                disabledBackgroundColor: isCompleted
+                                    ? successGreen
+                                    : accentOrange.withOpacity(0.7),
+                                foregroundColor:
+                                    isCompleted ? surfaceWhite : primaryNavy,
+                                disabledForegroundColor:
+                                    isCompleted ? surfaceWhite : primaryNavy,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: _isCompleting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: primaryNavy,
+                                      ),
+                                    )
+                                  : Icon(
+                                      isCompleted
+                                          ? Icons.check_circle_rounded
+                                          : Icons.task_alt_rounded,
+                                    ),
+                              label: Text(
+                                isCompleted ? 'Completed' : 'Mark as Complete',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -460,6 +521,9 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                   );
                 }),
             ],
+          ),
+        ),
+            ),
           ),
         ),
       ),

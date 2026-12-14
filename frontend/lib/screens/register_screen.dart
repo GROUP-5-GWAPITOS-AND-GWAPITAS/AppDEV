@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
@@ -16,9 +17,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   String _selectedRole = 'client';
   bool _isLoading = false;
+  bool _isWakingServer = false;
+  Timer? _wakeTimer;
 
   @override
   void dispose() {
+    _wakeTimer?.cancel();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -41,24 +45,62 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _isWakingServer = false;
+    });
 
-    final success = await auth.register(name, email, password, _selectedRole);
-
-    if (mounted) {
-      setState(() => _isLoading = false);
-      if (success) {
-        await auth.login(email, password);
-        if (mounted) Navigator.pop(context);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(auth.lastError ?? 'Registration failed. Email might be in use.'),
-            backgroundColor: errorColor,
-          ),
-        );
+    _wakeTimer?.cancel();
+    _wakeTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted && _isLoading) {
+        setState(() => _isWakingServer = true);
       }
+    });
+
+    final result = await auth.register(name, email, password, _selectedRole);
+
+    if (result == 'success' && mounted) {
+      final loginResult = await auth.login(email, password);
+      _wakeTimer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _isWakingServer = false;
+      });
+      if (loginResult == 'success') {
+        Navigator.pop(context);
+      } else {
+        final msg = loginResult == 'timeout'
+            ? 'Server is waking up. Please wait 30 seconds and try again.'
+            : loginResult;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(msg), backgroundColor: errorColor),
+          );
+      }
+      return;
     }
+
+    _wakeTimer?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _isWakingServer = false;
+    });
+
+    final message = result == 'timeout'
+        ? 'Server is waking up. Please wait 30 seconds and try again.'
+        : result;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: errorColor,
+          duration: const Duration(seconds: 5),
+        ),
+      );
   }
 
   @override
@@ -82,7 +124,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const Text(
                   "Create an Account",
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryNavy),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: primaryNavy,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -99,7 +145,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: outlineVariant),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 24, offset: const Offset(0, 8)),
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
                   child: Column(
@@ -108,7 +158,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       _buildLabel("Full Name"),
                       TextField(
                         controller: _nameController,
-                        decoration: _inputDecoration("John Doe", Icons.person_outline_rounded),
+                        decoration: _inputDecoration(
+                          "John Doe",
+                          Icons.person_outline_rounded,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -116,7 +169,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       TextField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: _inputDecoration("you@example.com", Icons.mail_outline_rounded),
+                        decoration: _inputDecoration(
+                          "you@example.com",
+                          Icons.mail_outline_rounded,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -124,7 +180,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       TextField(
                         controller: _passwordController,
                         obscureText: true,
-                        decoration: _inputDecoration("Create a password", Icons.lock_outline_rounded),
+                        decoration: _inputDecoration(
+                          "Create a password",
+                          Icons.lock_outline_rounded,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -133,21 +192,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           Expanded(
                             child: RadioListTile<String>(
-                              title: const Text("Client", style: TextStyle(fontSize: 14)),
+                              title: const Text(
+                                "Client",
+                                style: TextStyle(fontSize: 14),
+                              ),
                               value: 'client',
                               groupValue: _selectedRole,
                               activeColor: primaryNavy,
-                              onChanged: (val) => setState(() => _selectedRole = val!),
+                              onChanged: (val) =>
+                                  setState(() => _selectedRole = val!),
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
                           Expanded(
                             child: RadioListTile<String>(
-                              title: const Text("Worker", style: TextStyle(fontSize: 14)),
+                              title: const Text(
+                                "Worker",
+                                style: TextStyle(fontSize: 14),
+                              ),
                               value: 'worker',
                               groupValue: _selectedRole,
                               activeColor: primaryNavy,
-                              onChanged: (val) => setState(() => _selectedRole = val!),
+                              onChanged: (val) =>
+                                  setState(() => _selectedRole = val!),
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),
@@ -161,16 +228,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           onPressed: _isLoading ? null : _handleRegister,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: primaryNavy,
+                            disabledBackgroundColor:
+                                primaryNavy.withOpacity(0.85),
                             foregroundColor: surfaceWhite,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            disabledForegroundColor: surfaceWhite,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           child: _isLoading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2),
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      height: 18,
+                                      width: 18,
+                                      child: CircularProgressIndicator(
+                                        color: surfaceWhite,
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    if (_isWakingServer) ...[
+                                      const SizedBox(width: 10),
+                                      const Text(
+                                        "Waking up server, please wait...",
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: surfaceWhite,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 )
-                              : const Text("Create Account", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              : const Text(
+                                  "Create Account",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
@@ -187,7 +285,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildLabel(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6.0),
-      child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primaryNavy)),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: primaryNavy,
+        ),
+      ),
     );
   }
 

@@ -31,7 +31,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     setState(() => isLoading = true);
     try {
       final response = await http
-          .get(Uri.parse('$apiBaseUrl/api/worker/all-jobs'))
+          .get(Uri.parse('$apiBaseUrl/api/jobs'))
           .timeout(apiTimeout);
 
       if (!mounted) return;
@@ -57,29 +57,47 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   int get pendingCount => jobs.where((job) => _isPending(job)).length;
-  int get approvedCount =>
-      jobs.where((job) => _normalizedStatus(job) == 'approved').length;
+  int get approvedCount => jobs.where((job) => _isApproved(job)).length;
 
   String _normalizedStatus(Map<String, dynamic> job) {
-    return (job['status'] ?? 'Pending').toString().trim().toLowerCase();
+    return (job['status'] ?? 'pending_admin').toString().trim().toLowerCase();
   }
 
   bool _isPending(Map<String, dynamic> job) {
     final s = _normalizedStatus(job);
-    return s == 'pending' || s == 'finding pros...';
+    return s == 'pending_admin' || s == 'pending' || s == 'finding pros...';
+  }
+
+  bool _isApproved(Map<String, dynamic> job) {
+    final s = _normalizedStatus(job);
+    return s == 'open' || s == 'approved' || s == 'in_progress' || s == 'completed';
   }
 
   String _displayStatus(Map<String, dynamic> job) {
-    final raw = (job['status'] ?? 'Pending').toString();
-    if (raw.toLowerCase() == 'finding pros...') return 'Pending';
-    return raw;
+    final s = _normalizedStatus(job);
+    if (s == 'pending_admin' || s == 'pending' || s == 'finding pros...') {
+      return 'Pending Approval';
+    }
+    if (s == 'open' || s == 'approved') {
+      return 'Open';
+    }
+    if (s == 'rejected') {
+      return 'Rejected';
+    }
+    if (s == 'in_progress') {
+      return 'In Progress';
+    }
+    if (s == 'completed') {
+      return 'Completed';
+    }
+    return (job['status'] ?? 'Pending Approval').toString();
   }
 
   List<Map<String, dynamic>> get _filteredJobs {
     if (_selectedNavIndex == 1) {
       return jobs.where((j) => _isPending(j)).toList();
     } else if (_selectedNavIndex == 2) {
-      return jobs.where((j) => _normalizedStatus(j) == 'approved').toList();
+      return jobs.where((j) => _isApproved(j)).toList();
     } else if (_selectedNavIndex == 3) {
       return jobs.where((j) => _normalizedStatus(j) == 'rejected').toList();
     }
@@ -97,7 +115,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     try {
       final response = await http
           .put(
-            Uri.parse('$apiBaseUrl/api/jobs/$jobId'),
+            Uri.parse('$apiBaseUrl/api/jobs/$jobId/status'),
             headers: {
               'Content-Type': 'application/json',
               if (auth.token != null) 'Authorization': 'Bearer ${auth.token}',
@@ -113,7 +131,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
           job['status'] = newStatus;
           _updatingJobIds.remove(jobId);
         });
-        showSuccessSnackBar(context, 'Job marked as $newStatus.');
+        showSuccessSnackBar(
+          context,
+          newStatus == 'open' ? 'Job approved and published.' : 'Job rejected.',
+        );
+        await _fetchJobs();
       } else {
         setState(() => _updatingJobIds.remove(jobId));
         showApiErrorSnackBar(
@@ -469,7 +491,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                 ? Row(
                                     children: [
                                       ElevatedButton(
-                                        onPressed: () => _updateStatus(job, 'Approved'),
+                                        onPressed: () => _updateStatus(job, 'open'),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: successGreen,
                                           foregroundColor: surfaceWhite,
@@ -479,7 +501,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                       ),
                                       const SizedBox(width: 8),
                                       OutlinedButton(
-                                        onPressed: () => _updateStatus(job, 'Rejected'),
+                                        onPressed: () => _updateStatus(job, 'rejected'),
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: errorColor,
                                           side: const BorderSide(color: errorColor),
@@ -577,7 +599,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       children: [
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: () => _updateStatus(job, 'Approved'),
+                            onPressed: () => _updateStatus(job, 'open'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: successGreen,
                               foregroundColor: surfaceWhite,
@@ -588,7 +610,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => _updateStatus(job, 'Rejected'),
+                            onPressed: () => _updateStatus(job, 'rejected'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: errorColor,
                               side: const BorderSide(color: errorColor),
@@ -608,27 +630,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildStatusBadge(String status) {
-    Color bg;
-    Color text;
-    final lower = status.toLowerCase();
-    if (lower == 'approved' || lower == 'completed') {
-      bg = successContainer;
-      text = onSuccessContainer;
-    } else if (lower == 'rejected' || lower == 'cancelled') {
-      bg = errorContainer;
-      text = errorColor;
-    } else {
-      bg = warningContainer;
-      text = onWarningContainer;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
-      child: Text(
-        status,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: text),
-      ),
+    return JobStatusBadge(
+      status: status,
+      showIcon: false,
+      fontSize: 11,
     );
   }
 

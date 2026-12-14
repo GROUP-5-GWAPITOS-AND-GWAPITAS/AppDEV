@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
@@ -19,11 +20,14 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _isRegisterMode = false;
   bool _isLoading = false;
+  bool _isWakingServer = false;
   bool _obscurePassword = true;
   String _selectedRole = 'client';
+  Timer? _wakeTimer;
 
   @override
   void dispose() {
+    _wakeTimer?.cancel();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -39,6 +43,7 @@ class _LoginPageState extends State<LoginPage> {
           content: Text(message),
           backgroundColor: SkillShareColors.lightError,
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
         ),
       );
   }
@@ -54,28 +59,40 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     final auth = context.read<AuthProvider>();
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _isWakingServer = false;
+    });
 
-    bool success;
+    _wakeTimer?.cancel();
+    _wakeTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted && _isLoading) {
+        setState(() => _isWakingServer = true);
+      }
+    });
+
+    String result;
     if (_isRegisterMode) {
-      success = await auth.register(name, email, password, _selectedRole);
-      if (success && mounted) {
-        success = await auth.login(email, password);
+      result = await auth.register(name, email, password, _selectedRole);
+      if (result == 'success' && mounted) {
+        result = await auth.login(email, password);
       }
     } else {
-      success = await auth.login(email, password);
+      result = await auth.login(email, password);
     }
 
+    _wakeTimer?.cancel();
     if (!mounted) return;
-    setState(() => _isLoading = false);
+    setState(() {
+      _isLoading = false;
+      _isWakingServer = false;
+    });
 
-    if (!success) {
-      _showError(
-        auth.lastError ??
-            (_isRegisterMode
-                ? 'Registration failed. Email might already exist.'
-                : 'Invalid email or password.'),
-      );
+    if (result != 'success') {
+      final msg = result == 'timeout'
+          ? 'Server is waking up. Please wait 30 seconds and try again.'
+          : result;
+      _showError(msg);
     }
   }
 
@@ -339,7 +356,12 @@ class _LoginPageState extends State<LoginPage> {
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor:
                                             SkillShareColors.brandCoral,
+                                        disabledBackgroundColor:
+                                            SkillShareColors.brandCoral
+                                                .withOpacity(0.85),
                                         foregroundColor:
+                                            SkillShareColors.onBrandCoral,
+                                        disabledForegroundColor:
                                             SkillShareColors.onBrandCoral,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
@@ -349,14 +371,35 @@ class _LoginPageState extends State<LoginPage> {
                                         ),
                                       ),
                                       child: _isLoading
-                                          ? const SizedBox(
-                                              height: 20,
-                                              width: 20,
-                                              child: CircularProgressIndicator(
-                                                color: SkillShareColors
-                                                    .onBrandCoral,
-                                                strokeWidth: 2,
-                                              ),
+                                          ? Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const SizedBox(
+                                                  height: 18,
+                                                  width: 18,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    color: SkillShareColors
+                                                        .onBrandCoral,
+                                                    strokeWidth: 2,
+                                                  ),
+                                                ),
+                                                if (_isWakingServer) ...[
+                                                  const SizedBox(width: 10),
+                                                  const Text(
+                                                    'Waking up server, please wait...',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: SkillShareColors
+                                                          .onBrandCoral,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             )
                                           : Text(
                                               _isRegisterMode

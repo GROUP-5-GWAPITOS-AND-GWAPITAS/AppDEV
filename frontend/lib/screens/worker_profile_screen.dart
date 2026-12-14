@@ -8,7 +8,7 @@ import '../core/api_helper.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/responsive_widgets.dart';
-import 'chat_placeholder_screen.dart';
+import 'direct_message_screen.dart';
 
 class WorkerProfileScreen extends StatefulWidget {
   final Map<String, dynamic> worker;
@@ -524,10 +524,22 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen> {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
+                          final workerUserId = widget.worker['userId'] is Map
+                              ? (widget.worker['userId']['_id'] ??
+                                  widget.worker['userId']['id'])
+                              : null;
+                          final receiverId = (workerUserId ??
+                                  widget.worker['_id'] ??
+                                  widget.worker['id'] ??
+                                  name)
+                              .toString();
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const ChatPlaceholderScreen(),
+                              builder: (_) => DirectMessageScreen(
+                                receiverId: receiverId,
+                                receiverName: name.toString(),
+                              ),
                             ),
                           );
                         },

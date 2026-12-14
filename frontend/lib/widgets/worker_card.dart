@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../screens/direct_message_screen.dart';
 import '../screens/worker_profile_screen.dart';
 
 class WorkerCard extends StatefulWidget {
@@ -37,6 +38,14 @@ class _WorkerCardState extends State<WorkerCard> {
     final name = widget.worker['userId'] is Map
         ? (widget.worker['userId']['name'] ?? 'Unknown Worker')
         : (widget.worker['name'] ?? 'Unknown Worker');
+    final workerUserId = widget.worker['userId'] is Map
+        ? (widget.worker['userId']['_id'] ?? widget.worker['userId']['id'])
+        : null;
+    final receiverId = (workerUserId ??
+            widget.worker['_id'] ??
+            widget.worker['id'] ??
+            name)
+        .toString();
     final match = widget.worker['match'] ?? 0;
     final skills = List<String>.from(widget.worker['skills'] ?? []);
     final isShortlisted = widget.worker['shortlisted'] == true;
@@ -229,7 +238,31 @@ class _WorkerCardState extends State<WorkerCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: accentOrange),
+                  foregroundColor: accentOrangeText,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DirectMessageScreen(
+                        receiverId: receiverId,
+                        receiverName: name.toString(),
+                      ),
+                    ),
+                  );
+                },
+                child: const Tooltip(
+                  message: "Message Worker",
+                  child: Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(

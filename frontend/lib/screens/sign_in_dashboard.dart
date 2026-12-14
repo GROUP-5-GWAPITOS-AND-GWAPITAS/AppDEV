@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
@@ -15,10 +16,13 @@ class _SignInDashboardState extends State<SignInDashboard> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isWakingServer = false;
   bool _obscurePassword = true;
+  Timer? _wakeTimer;
 
   @override
   void dispose() {
+    _wakeTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -39,20 +43,40 @@ class _SignInDashboardState extends State<SignInDashboard> {
     }
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _isWakingServer = false;
+    });
 
-    final success = await auth.login(email, password);
+    _wakeTimer?.cancel();
+    _wakeTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted && _isLoading) {
+        setState(() => _isWakingServer = true);
+      }
+    });
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      if (!success) {
-        ScaffoldMessenger.of(context).showSnackBar(
+    final result = await auth.login(email, password);
+    _wakeTimer?.cancel();
+
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _isWakingServer = false;
+    });
+
+    if (result != 'success') {
+      final message = result == 'timeout'
+          ? 'Server is waking up. Please wait 30 seconds and try again.'
+          : result;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
           SnackBar(
-            content: Text(auth.lastError ?? 'Invalid email or password'),
+            content: Text(message),
             backgroundColor: errorColor,
+            duration: const Duration(seconds: 5),
           ),
         );
-      }
     }
   }
 
@@ -76,15 +100,40 @@ class _SignInDashboardState extends State<SignInDashboard> {
                       color: primaryNavy,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.business_center_rounded, color: surfaceWhite, size: 26),
+                    child: const Icon(
+                      Icons.business_center_rounded,
+                      color: surfaceWhite,
+                      size: 26,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text("WORK ", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryNavy)),
-                      Text("|", style: TextStyle(fontSize: 24, color: accentOrange, fontWeight: FontWeight.bold)),
-                      Text(" MATCH", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryNavy)),
+                      Text(
+                        "WORK ",
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: primaryNavy,
+                        ),
+                      ),
+                      Text(
+                        "|",
+                        style: TextStyle(
+                          fontSize: 24,
+                          color: accentOrange,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        " MATCH",
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: primaryNavy,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -115,7 +164,10 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         TextField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
-                          decoration: _inputDecoration("you@example.com", Icons.mail_outline_rounded),
+                          decoration: _inputDecoration(
+                            "you@example.com",
+                            Icons.mail_outline_rounded,
+                          ),
                         ),
                         const SizedBox(height: 16),
 
@@ -124,13 +176,20 @@ class _SignInDashboardState extends State<SignInDashboard> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           onSubmitted: (_) => _handleLogin(),
-                          decoration: _inputDecoration("Enter your password", Icons.lock_outline_rounded).copyWith(
+                          decoration: _inputDecoration(
+                            "Enter your password",
+                            Icons.lock_outline_rounded,
+                          ).copyWith(
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
                                 color: onSurfaceVariant,
                               ),
-                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
                             ),
                           ),
                         ),
@@ -142,16 +201,47 @@ class _SignInDashboardState extends State<SignInDashboard> {
                             onPressed: _isLoading ? null : _handleLogin,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: primaryNavy,
+                              disabledBackgroundColor:
+                                  primaryNavy.withOpacity(0.85),
                               foregroundColor: surfaceWhite,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              disabledForegroundColor: surfaceWhite,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             child: _isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(color: surfaceWhite, strokeWidth: 2),
+                                ? Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const SizedBox(
+                                        height: 18,
+                                        width: 18,
+                                        child: CircularProgressIndicator(
+                                          color: surfaceWhite,
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                      if (_isWakingServer) ...[
+                                        const SizedBox(width: 10),
+                                        const Text(
+                                          "Waking up server, please wait...",
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: surfaceWhite,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   )
-                                : const Text("Sign In", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                                : const Text(
+                                    "Sign In",
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                           ),
                         ),
 
@@ -160,15 +250,30 @@ class _SignInDashboardState extends State<SignInDashboard> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text("Don't have an account? ", style: TextStyle(fontSize: 13, color: onSurfaceVariant)),
+                            const Text(
+                              "Don't have an account? ",
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: onSurfaceVariant,
+                              ),
+                            ),
                             GestureDetector(
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                                  MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen(),
+                                  ),
                                 );
                               },
-                              child: const Text("Create one", style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: accentOrangeText)),
+                              child: const Text(
+                                "Create one",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: accentOrangeText,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -179,7 +284,14 @@ class _SignInDashboardState extends State<SignInDashboard> {
                             const Expanded(child: Divider(color: outlineVariant)),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text("OR", style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: onSurfaceVariant.withOpacity(0.8))),
+                              child: Text(
+                                "OR",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: onSurfaceVariant.withOpacity(0.8),
+                                ),
+                              ),
                             ),
                             const Expanded(child: Divider(color: outlineVariant)),
                           ],
@@ -190,21 +302,36 @@ class _SignInDashboardState extends State<SignInDashboard> {
                           height: 48,
                           child: OutlinedButton(
                             onPressed: () async {
-                              final auth = Provider.of<AuthProvider>(context, listen: false);
+                              final auth = Provider.of<AuthProvider>(
+                                context,
+                                listen: false,
+                              );
                               await auth.loginWithGoogle();
                             },
                             style: OutlinedButton.styleFrom(
                               backgroundColor: surfaceWhite,
                               foregroundColor: primaryNavy,
                               side: const BorderSide(color: outlineVariant),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.g_mobiledata_rounded, color: Colors.blue, size: 28),
+                                Icon(
+                                  Icons.g_mobiledata_rounded,
+                                  color: Colors.blue,
+                                  size: 28,
+                                ),
                                 SizedBox(width: 8),
-                                Text("Continue with Google", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                Text(
+                                  "Continue with Google",
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -224,7 +351,14 @@ class _SignInDashboardState extends State<SignInDashboard> {
   Widget _buildLabel(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6.0),
-      child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primaryNavy)),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: primaryNavy,
+        ),
+      ),
     );
   }
 

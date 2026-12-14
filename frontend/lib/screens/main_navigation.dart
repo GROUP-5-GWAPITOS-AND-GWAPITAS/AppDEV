@@ -3,9 +3,13 @@ import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/responsive_widgets.dart';
+import 'admin_page.dart';
+import 'ai_chat_page.dart';
 import 'chat_placeholder_screen.dart';
+import 'client_profile_screen.dart';
 import 'home_screen.dart';
 import 'match_screen.dart';
+import 'worker_dashboard_page.dart';
 import 'worker_profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
@@ -39,11 +43,15 @@ class _MainNavigationState extends State<MainNavigation> {
       'skills': ['Verified Email', 'Verified Phone'],
     };
 
+    final Widget profileTabScreen = auth.userRole == 'client'
+        ? const ClientProfileScreen()
+        : WorkerProfileScreen(worker: myProfileData, isOwnProfile: true);
+
     final screens = [
       HomeScreen(onProfileTap: () => setState(() => _currentIndex = 3)),
       const MatchScreen(),
       const ChatPlaceholderScreen(),
-      WorkerProfileScreen(worker: myProfileData, isOwnProfile: true),
+      profileTabScreen,
     ];
 
     return LayoutBuilder(
@@ -211,56 +219,176 @@ class _MainNavigationState extends State<MainNavigation> {
                             ),
                             onSelected: (value) {
                               if (value == 'profile') {
-                                setState(() => _currentIndex = 3);
+                                if (auth.userRole == 'client') {
+                                  setState(() => _currentIndex = 3);
+                                } else if (auth.userRole == 'worker') {
+                                  setState(() => _currentIndex = 3);
+                                } else {
+                                  setState(() => _currentIndex = 3);
+                                }
+                              } else if (value == 'worker_dashboard') {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const WorkerDashboardPage(),
+                                  ),
+                                );
+                              } else if (value == 'admin') {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AdminPage(),
+                                  ),
+                                );
+                              } else if (value == 'ai_assistant') {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AiChatPage(),
+                                  ),
+                                );
                               } else if (value == 'logout') {
                                 _handleLogout();
                               }
                             },
-                            itemBuilder: (context) => [
-                              PopupMenuItem<String>(
-                                enabled: false,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      displayName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: primaryNavy,
+                            itemBuilder: (context) {
+                              final role = auth.userRole;
+                              return [
+                                PopupMenuItem<String>(
+                                  enabled: false,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: primaryNavy,
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      displayRole,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: onSurfaceVariant,
+                                      Text(
+                                        displayRole,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: onSurfaceVariant,
+                                        ),
                                       ),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuDivider(),
+                                if (role == 'admin') ...[
+                                  const PopupMenuItem<String>(
+                                    value: 'admin',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.admin_panel_settings_outlined,
+                                          size: 18,
+                                          color: primaryNavy,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('Admin Portal'),
+                                      ],
                                     ),
-                                  ],
+                                  ),
+                                ] else if (role == 'worker') ...[
+                                  const PopupMenuItem<String>(
+                                    value: 'profile',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.person_outline_rounded,
+                                          size: 18,
+                                          color: primaryNavy,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('Pro Profile'),
+                                      ],
+                                    ),
+                                  ),
+                                  const PopupMenuItem<String>(
+                                    value: 'worker_dashboard',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.dashboard_outlined,
+                                          size: 18,
+                                          color: primaryNavy,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('Worker Dashboard'),
+                                      ],
+                                    ),
+                                  ),
+                                  const PopupMenuItem<String>(
+                                    value: 'ai_assistant',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.smart_toy_outlined,
+                                          size: 18,
+                                          color: accentOrange,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('AI Assistant'),
+                                      ],
+                                    ),
+                                  ),
+                                ] else ...[
+                                  const PopupMenuItem<String>(
+                                    value: 'profile',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.person_outline_rounded,
+                                          size: 18,
+                                          color: primaryNavy,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('My Profile'),
+                                      ],
+                                    ),
+                                  ),
+                                  const PopupMenuItem<String>(
+                                    value: 'ai_assistant',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.smart_toy_outlined,
+                                          size: 18,
+                                          color: accentOrange,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text('AI Assistant'),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                const PopupMenuDivider(),
+                                const PopupMenuItem<String>(
+                                  value: 'logout',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.logout_rounded,
+                                        size: 18,
+                                        color: errorColor,
+                                      ),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Logout',
+                                        style: TextStyle(
+                                          color: errorColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const PopupMenuDivider(),
-                              const PopupMenuItem<String>(
-                                value: 'profile',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.person_outline_rounded, size: 18, color: primaryNavy),
-                                    SizedBox(width: 10),
-                                    Text('My Profile'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem<String>(
-                                value: 'logout',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.logout_rounded, size: 18, color: errorColor),
-                                    SizedBox(width: 10),
-                                    Text('Logout', style: TextStyle(color: errorColor, fontWeight: FontWeight.w600)),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              ];
+                            },
                             child: Row(
                               children: [
                                 CircleAvatar(
