@@ -3,6 +3,7 @@ import '../core/theme.dart';
 import '../models/skillshare_job.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/custom_footer.dart';
+import 'direct_message_screen.dart';
 
 class JobDetailsPage extends StatefulWidget {
   final SkillShareJob? job;
@@ -239,9 +240,18 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                                     runSpacing: SkillShareSpacing.gutterSm,
                                     children: [
                                       OutlinedButton(
-                                        onPressed: () => _showSnackBar(
-                                          'Chat thread opened with ${job.clientName}',
-                                        ),
+                                        onPressed: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  DirectMessageScreen(
+                                                receiverId: job.id,
+                                                receiverName: job.clientName,
+                                              ),
+                                            ),
+                                          );
+                                        },
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor:
                                               SkillShareColors.lightPrimary,

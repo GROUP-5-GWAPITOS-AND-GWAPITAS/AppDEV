@@ -72,6 +72,7 @@ class _PostJobScreenState extends State<PostJobScreen> {
                   ? 'Cagayan de Oro'
                   : _locationController.text.trim(),
               'clientId': auth.userId,
+              'status': 'pending_admin',
             }),
           )
           .timeout(apiTimeout);

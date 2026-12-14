@@ -19,15 +19,14 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage> {
   final TextEditingController _searchController = TextEditingController();
-  late List<SkillSharePosting> _postings;
+  List<SkillSharePosting> _postings = [];
   String _selectedFilter = 'all'; // 'all', 'Pending', 'Approved', 'Rejected'
-  bool _isLoading = false;
+  bool _isLoading = true;
   final Set<String> _updatingIds = {};
 
   @override
   void initState() {
     super.initState();
-    _postings = createInitialAdminPostings();
     _fetchAdminPostings();
   }
 
@@ -45,7 +44,7 @@ class _AdminPageState extends State<AdminPage> {
     try {
       final response = await http
           .get(
-            Uri.parse('$apiBaseUrl/api/worker/all-jobs'),
+            Uri.parse('$apiBaseUrl/api/jobs'),
             headers: {
               'Content-Type': 'application/json',
               if (auth.token != null) 'Authorization': 'Bearer ${auth.token}',
@@ -57,7 +56,7 @@ class _AdminPageState extends State<AdminPage> {
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        if (decoded is List && decoded.isNotEmpty) {
+        if (decoded is List) {
           setState(() {
             _postings = decoded.map((raw) {
               final j = Map<String, dynamic>.from(raw as Map);
@@ -65,11 +64,11 @@ class _AdminPageState extends State<AdminPage> {
               final clientName = client is Map
                   ? (client['name']?.toString() ?? 'Unknown Client')
                   : (j['client']?.toString() ?? 'Client');
-              final rawStatus = (j['status'] ?? 'Pending').toString();
+              final rawStatus = (j['status'] ?? 'pending_admin').toString().toLowerCase();
               final normalizedStatus =
-                  rawStatus.toLowerCase() == 'approved'
+                  (rawStatus == 'open' || rawStatus == 'approved')
                       ? 'Approved'
-                      : rawStatus.toLowerCase() == 'rejected'
+                      : rawStatus == 'rejected'
                           ? 'Rejected'
                           : 'Pending';
               return SkillSharePosting(
@@ -79,6 +78,7 @@ class _AdminPageState extends State<AdminPage> {
                 location: j['location']?.toString() ?? 'Cagayan de Oro',
                 submittedDate: j['createdAt']?.toString().split('T').first ?? 'Recent',
                 status: normalizedStatus,
+                linkedJob: SkillShareJob.fromJson(j),
               );
             }).toList();
           });
@@ -197,16 +197,17 @@ class _AdminPageState extends State<AdminPage> {
     if (confirmed != true || !mounted) return;
     if (_updatingIds.contains(posting.id)) return;
 
+    final backendStatus = isApprove ? 'open' : 'rejected';
     setState(() => _updatingIds.add(posting.id));
     try {
       final response = await http
           .put(
-            Uri.parse('$apiBaseUrl/api/jobs/${posting.id}'),
+            Uri.parse('$apiBaseUrl/api/jobs/${posting.id}/status'),
             headers: {
               'Content-Type': 'application/json',
               if (auth.token != null) 'Authorization': 'Bearer ${auth.token}',
             },
-            body: jsonEncode({'status': targetStatus}),
+            body: jsonEncode({'status': backendStatus}),
           )
           .timeout(apiTimeout);
 
@@ -217,9 +218,7 @@ class _AdminPageState extends State<AdminPage> {
         return;
       }
 
-      if (response.statusCode == 200 ||
-          response.statusCode == 201 ||
-          response.statusCode == 404) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         setState(() {
           posting.status = targetStatus;
         });
@@ -239,6 +238,7 @@ class _AdminPageState extends State<AdminPage> {
               behavior: SnackBarBehavior.floating,
             ),
           );
+        await _fetchAdminPostings();
       } else {
         showApiErrorSnackBar(
           context,
@@ -580,17 +580,18 @@ class _AdminPageState extends State<AdminPage> {
                   cells: [
                     DataCell(
                       InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => JobDetailsPage(
-                                job: posting.linkedJob ??
-                                    sampleSkillShareJobs.first,
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: posting.linkedJob == null
+                            ? null
+                            : () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => JobDetailsPage(
+                                      job: posting.linkedJob!,
+                                    ),
+                                  ),
+                                );
+                              },
                         child: Text(
                           posting.title,
                           style: SkillShareTextStyles.titleMd.copyWith(

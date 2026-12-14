@@ -54,6 +54,8 @@ class SkillShareJob {
   final List<String> requirements;
   final Color avatarBg;
   final Color avatarFg;
+  final String? rawStatus;
+  final String? clientId;
 
   const SkillShareJob({
     required this.id,
@@ -77,7 +79,110 @@ class SkillShareJob {
     required this.requirements,
     required this.avatarBg,
     required this.avatarFg,
+    this.rawStatus,
+    this.clientId,
   });
+
+  factory SkillShareJob.fromJson(Map<String, dynamic> json) {
+    final client = json['clientId'];
+    final clientIdStr = client is Map
+        ? (client['_id'] ?? client['id'])?.toString()
+        : client?.toString();
+    final clientName = client is Map
+        ? (client['name']?.toString().trim().isNotEmpty == true
+            ? client['name'].toString().trim()
+            : 'SkillShare Client')
+        : (json['client']?.toString().trim().isNotEmpty == true
+            ? json['client'].toString().trim()
+            : 'SkillShare Client');
+
+    final nameParts = clientName
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final initials = nameParts.length >= 2
+        ? '${nameParts.first[0]}${nameParts.last[0]}'.toUpperCase()
+        : (nameParts.isNotEmpty
+            ? nameParts.first.substring(0, nameParts.first.length >= 2 ? 2 : 1).toUpperCase()
+            : 'SS');
+
+    final budgetRaw = json['budget']?.toString().trim() ?? '';
+    final numericString = budgetRaw.replaceAll(RegExp(r'[^0-9.]'), '');
+    final parsedBudget = double.tryParse(numericString) ?? 0.0;
+    final budgetDisplay = budgetRaw.isEmpty
+        ? 'Negotiable'
+        : (budgetRaw.startsWith('\$') || budgetRaw.startsWith('₱')
+            ? budgetRaw
+            : '\$$budgetRaw');
+
+    final skills = (json['requiredSkills'] as List? ?? [])
+        .map((s) => s.toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final category = (json['category']?.toString().trim().isNotEmpty == true)
+        ? json['category'].toString().trim()
+        : (skills.isNotEmpty ? skills.first : 'General');
+
+    final status = json['status']?.toString() ?? 'pending_admin';
+    final location = (json['location']?.toString().trim().isNotEmpty == true)
+        ? json['location'].toString().trim()
+        : 'Cagayan de Oro';
+    final description = (json['description']?.toString().trim().isNotEmpty == true)
+        ? json['description'].toString().trim()
+        : 'Repair and service request posted on SkillShare.';
+
+    final createdAtStr = json['createdAt']?.toString();
+    final createdAt = createdAtStr != null ? DateTime.tryParse(createdAtStr) : null;
+    String postedAgo = 'Recently posted';
+    if (createdAt != null) {
+      final diff = DateTime.now().toUtc().difference(createdAt.toUtc());
+      if (diff.inMinutes < 1) {
+        postedAgo = 'Just now';
+      } else if (diff.inHours < 1) {
+        postedAgo = 'Posted ${diff.inMinutes}m ago';
+      } else if (diff.inDays < 1) {
+        postedAgo = 'Posted ${diff.inHours}h ago';
+      } else {
+        postedAgo = 'Posted ${diff.inDays}d ago';
+      }
+    }
+
+    final tags = <SkillShareTag>[
+      SkillShareTag(category, SkillShareTagStyle.blue),
+      for (final skill in skills.take(2))
+        SkillShareTag(skill, SkillShareTagStyle.mint),
+    ];
+
+    final applicantsCount = (json['applicants'] as List? ?? []).length;
+
+    return SkillShareJob(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      title: json['title']?.toString() ?? 'Repair Job',
+      clientName: clientName,
+      initials: initials,
+      rating: 4.8,
+      impressions: applicantsCount + 1,
+      budgetDisplay: budgetDisplay,
+      budgetAmount: parsedBudget,
+      isNegotiable: budgetRaw.isEmpty || budgetRaw.toLowerCase().contains('neg'),
+      location: location,
+      category: category,
+      urgency: json['urgency']?.toString() ?? 'This Week',
+      isVerifiedClient: true,
+      summary: description,
+      postedAgo: postedAgo,
+      matchedProsCount: applicantsCount,
+      tags: tags,
+      scopeOfWork: [description],
+      requirements: skills.isNotEmpty
+          ? skills.map((s) => 'Experience with $s').toList()
+          : ['Reliable and punctual service'],
+      avatarBg: SkillShareColors.tagBlueBg,
+      avatarFg: SkillShareColors.tagBlueText,
+      rawStatus: status,
+      clientId: clientIdStr,
+    );
+  }
 }
 
 class SkillSharePosting {

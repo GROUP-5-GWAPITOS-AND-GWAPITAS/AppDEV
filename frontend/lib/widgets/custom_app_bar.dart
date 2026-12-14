@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
+import '../screens/client_profile_screen.dart';
+import '../screens/worker_profile_screen.dart';
 
 enum SkillShareNavPage {
   jobs,
@@ -373,12 +375,44 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                             ),
                             onSelected: (value) async {
                               if (value == 'profile') {
-                                _navigateTo(context, SkillShareNavPage.profile);
+                                if (auth.userRole == 'client') {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const ClientProfileScreen(),
+                                    ),
+                                  );
+                                } else if (auth.userRole == 'worker') {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => WorkerProfileScreen(
+                                        worker: {
+                                          'userId': {
+                                            'name': displayName,
+                                            '_id': auth.userId,
+                                          },
+                                          'roleTitle': 'Professional',
+                                          'match': 100,
+                                          'skills': const [
+                                            'Verified Email',
+                                            'Verified Phone',
+                                          ],
+                                        },
+                                        isOwnProfile: true,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  _navigateTo(context, SkillShareNavPage.profile);
+                                }
                               } else if (value == 'worker_dashboard') {
                                 _navigateTo(
                                   context,
                                   SkillShareNavPage.workerDashboard,
                                 );
+                              } else if (value == 'admin') {
+                                _navigateTo(context, SkillShareNavPage.admin);
                               } else if (value == 'ai_assistant') {
                                 Navigator.pushNamed(context, '/ai-chat');
                               } else if (value == 'logout') {
@@ -388,71 +422,167 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 }
                               }
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'profile',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.person_outline,
-                                      size: 18,
-                                      color: SkillShareColors.lightPrimary,
+                            itemBuilder: (_) {
+                              final role = auth.userRole;
+                              if (role == 'admin') {
+                                return const [
+                                  PopupMenuItem(
+                                    value: 'admin',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.admin_panel_settings_outlined,
+                                          size: 18,
+                                          color: SkillShareColors.lightPrimary,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('Admin Portal'),
+                                      ],
                                     ),
-                                    SizedBox(width: 8),
-                                    Text('Pro Profile'),
-                                  ],
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'worker_dashboard',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.dashboard_outlined,
-                                      size: 18,
-                                      color: SkillShareColors.lightPrimary,
+                                  ),
+                                  PopupMenuDivider(),
+                                  PopupMenuItem(
+                                    value: 'logout',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.logout,
+                                          size: 18,
+                                          color: SkillShareColors.lightError,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'Logout',
+                                          style: TextStyle(
+                                            color: SkillShareColors.lightError,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    SizedBox(width: 8),
-                                    Text('Worker Dashboard'),
-                                  ],
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'ai_assistant',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.smart_toy_outlined,
-                                      size: 18,
-                                      color: SkillShareColors.brandCoral,
+                                  ),
+                                ];
+                              }
+                              if (role == 'worker') {
+                                return const [
+                                  PopupMenuItem(
+                                    value: 'profile',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.person_outline,
+                                          size: 18,
+                                          color: SkillShareColors.lightPrimary,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('Pro Profile'),
+                                      ],
                                     ),
-                                    SizedBox(width: 8),
-                                    Text('AI Assistant'),
-                                  ],
-                                ),
-                              ),
-                              PopupMenuDivider(),
-                              PopupMenuItem(
-                                value: 'logout',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.logout,
-                                      size: 18,
-                                      color: SkillShareColors.lightError,
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'worker_dashboard',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.dashboard_outlined,
+                                          size: 18,
+                                          color: SkillShareColors.lightPrimary,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('Worker Dashboard'),
+                                      ],
                                     ),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Logout',
-                                      style: TextStyle(
-                                        color: SkillShareColors.lightError,
-                                        fontWeight: FontWeight.w600,
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'ai_assistant',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.smart_toy_outlined,
+                                          size: 18,
+                                          color: SkillShareColors.brandCoral,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('AI Assistant'),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuDivider(),
+                                  PopupMenuItem(
+                                    value: 'logout',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.logout,
+                                          size: 18,
+                                          color: SkillShareColors.lightError,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'Logout',
+                                          style: TextStyle(
+                                            color: SkillShareColors.lightError,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ];
+                              }
+                              // Client (and default non-worker/non-admin) menu
+                              return const [
+                                PopupMenuItem(
+                                  value: 'profile',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.person_outline,
+                                        size: 18,
+                                        color: SkillShareColors.lightPrimary,
                                       ),
-                                    ),
-                                  ],
+                                      SizedBox(width: 8),
+                                      Text('My Profile'),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                                PopupMenuItem(
+                                  value: 'ai_assistant',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.smart_toy_outlined,
+                                        size: 18,
+                                        color: SkillShareColors.brandCoral,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('AI Assistant'),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuDivider(),
+                                PopupMenuItem(
+                                  value: 'logout',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.logout,
+                                        size: 18,
+                                        color: SkillShareColors.lightError,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Logout',
+                                        style: TextStyle(
+                                          color: SkillShareColors.lightError,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ];
+                            },
                             child: Container(
                               padding: const EdgeInsets.only(
                                 left: 6,
@@ -518,10 +648,11 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 value: SkillShareNavPage.jobs,
                                 child: Text('Jobs'),
                               ),
-                              const PopupMenuItem(
-                                value: SkillShareNavPage.workerDashboard,
-                                child: Text('Worker Dashboard'),
-                              ),
+                              if (auth.userRole == 'worker')
+                                const PopupMenuItem(
+                                  value: SkillShareNavPage.workerDashboard,
+                                  child: Text('Worker Dashboard'),
+                                ),
                               const PopupMenuItem(
                                 value: SkillShareNavPage.profile,
                                 child: Text('Local Pros'),

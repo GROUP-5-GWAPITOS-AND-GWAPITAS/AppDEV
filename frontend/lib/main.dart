@@ -4,6 +4,7 @@ import 'core/theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/admin_page.dart';
 import 'screens/ai_chat_page.dart';
+import 'screens/client_profile_screen.dart';
 import 'screens/job_details_page.dart';
 import 'screens/jobs_list_page.dart';
 import 'screens/login_page.dart';
@@ -33,6 +34,7 @@ class MyApp extends StatelessWidget {
         '/jobs': (context) => const JobsListPage(),
         '/job-details': (context) => const JobDetailsPage(),
         '/profile': (context) => const ProfilePage(),
+        '/client-profile': (context) => const ClientProfileScreen(),
         '/admin': (context) => const AdminRouteGuard(),
         '/worker-dashboard': (context) => const WorkerDashboardPage(),
         '/ai-chat': (context) => const AiChatPage(),

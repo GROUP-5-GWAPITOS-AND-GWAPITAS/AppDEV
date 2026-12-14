@@ -42,19 +42,28 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _fetchOpenJobs() async {
     setState(() => _isLoading = true);
     try {
-      final response = await http
-          .get(Uri.parse('$apiBaseUrl/api/jobs'))
-          .timeout(apiTimeout);
+      final auth = context.read<AuthProvider>();
+      final isClient = auth.userRole == 'client' &&
+          auth.userId != null &&
+          auth.userId!.isNotEmpty;
+      final endpoint = isClient
+          ? '$apiBaseUrl/api/jobs?clientId=${Uri.encodeComponent(auth.userId!)}'
+          : '$apiBaseUrl/api/jobs?status=open';
+
+      final response = await http.get(Uri.parse(endpoint)).timeout(apiTimeout);
 
       if (!mounted) return;
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as List<dynamic>;
         setState(() {
-          _openJobs = decoded
-              .where((j) =>
-                  (j['status']?.toString().toLowerCase() ?? '') != 'cancelled')
-              .toList();
+          _openJobs = decoded.where((j) {
+            final status = j['status']?.toString().toLowerCase() ?? '';
+            if (isClient) {
+              return status != 'cancelled';
+            }
+            return status == 'open';
+          }).toList();
           _isLoading = false;
         });
         _filterJobs(_searchController.text);
@@ -134,6 +143,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isClient = context.watch<AuthProvider>().userRole == 'client';
+
     return Scaffold(
       backgroundColor: desktopOuterGrey,
       body: SafeArea(
@@ -284,7 +295,46 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+
+                      // Prominent Client-Only Post a Repair Job CTA
+                      if (isClient) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              final posted = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const PostJobScreen(),
+                                ),
+                              );
+                              if (posted == true) {
+                                _fetchOpenJobs();
+                              }
+                            },
+                            icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
+                            label: const Text(
+                              "Post a Repair Job",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: accentOrange,
+                              foregroundColor: primaryNavy,
+                              elevation: 1,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ] else
+                        const SizedBox(height: 8),
 
                       // Hero Card
                       Container(
@@ -368,7 +418,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 );
 
-                                if (isCompact) {
+                                if (!isClient) {
+                                  return SizedBox(
+                                    width: double.infinity,
+                                    child: browseBtn,
+                                  );
+                                } else if (isCompact) {
                                   return Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
@@ -377,15 +432,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                       browseBtn,
                                     ],
                                   );
+                                } else {
+                                  return Row(
+                                    children: [
+                                      Expanded(child: postBtn),
+                                      const SizedBox(width: 16),
+                                      Expanded(child: browseBtn),
+                                    ],
+                                  );
                                 }
-
-                                return Row(
-                                  children: [
-                                    Expanded(child: postBtn),
-                                    const SizedBox(width: 16),
-                                    Expanded(child: browseBtn),
-                                  ],
-                                );
                               },
                             ),
                           ],
@@ -399,9 +454,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Row(
                             children: [
-                              const Text(
-                                "Open Jobs",
-                                style: TextStyle(
+                              Text(
+                                isClient ? "My Posted Jobs" : "Open Jobs",
+                                style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
                                   color: primaryNavy,
@@ -425,6 +480,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
+                              ),
+                              IconButton(
+                                tooltip: "Refresh jobs",
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 20,
+                                  color: primaryNavy,
+                                ),
+                                onPressed: _fetchOpenJobs,
                               ),
                             ],
                           ),
@@ -478,18 +542,20 @@ class _HomeScreenState extends State<HomeScreen> {
                               : 'No jobs found',
                           subtitle: _searchController.text.isNotEmpty
                               ? 'Try adjusting your search query or clear the filter.'
-                              : 'Post a repair job to connect with verified local pros.',
+                              : (isClient
+                                  ? 'Post a repair job to connect with verified local pros.'
+                                  : 'Check back soon or pull down to refresh open jobs.'),
                           actionLabel: _searchController.text.isNotEmpty
                               ? 'Clear Search'
-                              : 'Post a Job',
+                              : (isClient ? 'Post a Job' : 'Refresh'),
                           actionIcon: _searchController.text.isNotEmpty
                               ? Icons.clear_rounded
-                              : Icons.add_rounded,
+                              : (isClient ? Icons.add_rounded : Icons.refresh_rounded),
                           onAction: () async {
                             if (_searchController.text.isNotEmpty) {
                               _searchController.clear();
                               _filterJobs('');
-                            } else {
+                            } else if (isClient) {
                               final posted = await Navigator.push<bool>(
                                 context,
                                 MaterialPageRoute(
@@ -499,6 +565,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (posted == true) {
                                 _fetchOpenJobs();
                               }
+                            } else {
+                              _fetchOpenJobs();
                             }
                           },
                         )
@@ -538,9 +606,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ((job['requiredSkills'] as List?)?.isNotEmpty == true
             ? job['requiredSkills'][0].toString()
             : 'General');
-    final status = job['status']?.toString() ?? 'Finding pros...';
+    final status = job['status']?.toString() ?? 'pending_admin';
     final location = job['location']?.toString() ?? 'Cagayan de Oro';
-    final isCompleted = status.toLowerCase() == 'completed';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -596,43 +663,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isCompleted
-                                ? successContainer
-                                : warningContainer,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isCompleted
-                                    ? Icons.check_circle_outline
-                                    : Icons.schedule,
-                                size: 14,
-                                color: isCompleted
-                                    ? onSuccessContainer
-                                    : onWarningContainer,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                status,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isCompleted
-                                      ? onSuccessContainer
-                                      : onWarningContainer,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        JobStatusBadge(status: status),
                       ],
                     ),
                   ),

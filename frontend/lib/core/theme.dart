@@ -217,3 +217,112 @@ final ThemeData appTheme = ThemeData(
     labelSmall: SkillShareTextStyles.labelSm,
   ),
 );
+
+/// Resolved presentation attributes for a job status badge.
+class JobStatusInfo {
+  final String label;
+  final Color backgroundColor;
+  final Color textColor;
+  final IconData icon;
+
+  const JobStatusInfo({
+    required this.label,
+    required this.backgroundColor,
+    required this.textColor,
+    required this.icon,
+  });
+}
+
+/// Maps backend job status values into color-coded labels and styles.
+JobStatusInfo resolveJobStatusInfo(String? rawStatus) {
+  final normalized = (rawStatus ?? 'pending_admin').trim().toLowerCase();
+
+  switch (normalized) {
+    case 'open':
+    case 'approved':
+      return const JobStatusInfo(
+        label: 'Open (Visible to Workers)',
+        backgroundColor: successContainer,
+        textColor: onSuccessContainer,
+        icon: Icons.check_circle_outline,
+      );
+    case 'completed':
+      return const JobStatusInfo(
+        label: 'Completed',
+        backgroundColor: successContainer,
+        textColor: onSuccessContainer,
+        icon: Icons.verified_outlined,
+      );
+    case 'rejected':
+    case 'cancelled':
+      return const JobStatusInfo(
+        label: 'Rejected',
+        backgroundColor: errorContainer,
+        textColor: errorColor,
+        icon: Icons.cancel_outlined,
+      );
+    case 'in_progress':
+    case 'in progress':
+      return const JobStatusInfo(
+        label: 'In Progress',
+        backgroundColor: Color(0xFFDBEAFE),
+        textColor: Color(0xFF1E40AF),
+        icon: Icons.engineering_outlined,
+      );
+    case 'pending_admin':
+    case 'pending approval':
+    case 'pending admin approval':
+    case 'pending':
+    case 'finding pros...':
+    default:
+      return const JobStatusInfo(
+        label: 'Pending Admin Approval',
+        backgroundColor: Color(0xFFFEF3C7),
+        textColor: Color(0xFF92400E),
+        icon: Icons.schedule,
+      );
+  }
+}
+
+/// Shared color-coded pill badge for job approval & lifecycle status.
+class JobStatusBadge extends StatelessWidget {
+  final String? status;
+  final bool showIcon;
+  final double fontSize;
+
+  const JobStatusBadge({
+    super.key,
+    required this.status,
+    this.showIcon = true,
+    this.fontSize = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final info = resolveJobStatusInfo(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: info.backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showIcon) ...[
+            Icon(info.icon, size: fontSize + 2, color: info.textColor),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            info.label,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+              color: info.textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

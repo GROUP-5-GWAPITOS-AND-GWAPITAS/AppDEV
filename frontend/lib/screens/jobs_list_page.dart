@@ -1,9 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import '../core/api_helper.dart';
 import '../core/theme.dart';
 import '../models/skillshare_job.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/custom_footer.dart';
 import 'job_details_page.dart';
+import 'post_job_screen.dart';
 
 class JobsListPage extends StatefulWidget {
   final String? initialQuery;
@@ -20,17 +26,14 @@ class _JobsListPageState extends State<JobsListPage> {
   final TextEditingController _locationSearchController = TextEditingController();
 
   bool _didReadRouteArgs = false;
-  bool _onlyVerifiedClients = true;
-  final Set<String> _selectedLocations = {'Cagayan de Oro', 'Dapitan'};
+  bool _onlyVerifiedClients = false;
+  final Set<String> _selectedLocations = <String>{};
   String _selectedBudget = 'all';
-  final Set<String> _selectedCategories = {
-    'Electrical',
-    'Plumbing',
-    'Carpentry',
-    'Site Supervision',
-  };
+  final Set<String> _selectedCategories = <String>{};
   final Set<String> _selectedUrgencies = {};
   String _sortBy = 'newest';
+  List<SkillShareJob> _jobs = [];
+  bool _isLoading = true;
 
   static const List<String> _allLocations = [
     'Cagayan de Oro',
@@ -56,6 +59,63 @@ class _JobsListPageState extends State<JobsListPage> {
     super.initState();
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchController.text = widget.initialQuery!;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchJobs();
+    });
+  }
+
+  Future<void> _fetchJobs() async {
+    setState(() => _isLoading = true);
+    try {
+      final auth = context.read<AuthProvider>();
+      final isClient = auth.userRole == 'client' &&
+          auth.userId != null &&
+          auth.userId!.isNotEmpty;
+      final endpoint = isClient
+          ? '$apiBaseUrl/api/jobs?clientId=${Uri.encodeComponent(auth.userId!)}'
+          : '$apiBaseUrl/api/jobs?status=open';
+
+      final response = await http
+          .get(
+            Uri.parse(endpoint),
+            headers: {
+              if (auth.token != null) 'Authorization': 'Bearer ${auth.token}',
+            },
+          )
+          .timeout(apiTimeout);
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as List<dynamic>;
+        final mapped = decoded
+            .map((raw) => Map<String, dynamic>.from(raw as Map))
+            .where((raw) {
+              final status = raw['status']?.toString().trim().toLowerCase() ?? '';
+              if (isClient) {
+                return status != 'cancelled';
+              }
+              return status == 'open';
+            })
+            .map(SkillShareJob.fromJson)
+            .toList();
+
+        setState(() {
+          _jobs = mapped;
+          _isLoading = false;
+        });
+      } else {
+        setState(() => _isLoading = false);
+        showApiErrorSnackBar(
+          context,
+          Exception('Failed to fetch jobs (${response.statusCode})'),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      showApiErrorSnackBar(context, e);
     }
   }
 
@@ -94,12 +154,16 @@ class _JobsListPageState extends State<JobsListPage> {
   List<SkillShareJob> get _filteredJobs {
     final query = _searchController.text.trim().toLowerCase();
 
-    final list = sampleSkillShareJobs.where((job) {
+    final list = _jobs.where((job) {
       final okVerified = !_onlyVerifiedClients || job.isVerifiedClient;
-      final okLocation =
-          _selectedLocations.isEmpty || _selectedLocations.contains(job.location);
-      final okCategory =
-          _selectedCategories.isEmpty || _selectedCategories.contains(job.category);
+      final okLocation = _selectedLocations.isEmpty ||
+          _selectedLocations.any(
+            (loc) => job.location.toLowerCase().contains(loc.toLowerCase()),
+          );
+      final okCategory = _selectedCategories.isEmpty ||
+          _selectedCategories.any(
+            (cat) => job.category.toLowerCase().contains(cat.toLowerCase()),
+          );
       final okBudget = _matchesBudget(job);
       final okUrgency =
           _selectedUrgencies.isEmpty || _selectedUrgencies.contains(job.urgency);
@@ -132,15 +196,11 @@ class _JobsListPageState extends State<JobsListPage> {
 
   void _resetFilters() {
     setState(() {
-      _onlyVerifiedClients = true;
-      _selectedLocations
-        ..clear()
-        ..addAll(['Cagayan de Oro', 'Dapitan']);
+      _onlyVerifiedClients = false;
+      _selectedLocations.clear();
       _locationSearchController.clear();
       _selectedBudget = 'all';
-      _selectedCategories
-        ..clear()
-        ..addAll(_allCategories);
+      _selectedCategories.clear();
       _selectedUrgencies.clear();
       _searchController.clear();
       _sortBy = 'newest';
@@ -150,10 +210,29 @@ class _JobsListPageState extends State<JobsListPage> {
   @override
   Widget build(BuildContext context) {
     final filteredJobs = _filteredJobs;
+    final isClient = context.watch<AuthProvider>().userRole == 'client';
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: SkillShareColors.lightBackground,
+      floatingActionButton: isClient
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PostJobScreen()),
+                );
+                _fetchJobs();
+              },
+              backgroundColor: accentOrange,
+              foregroundColor: primaryNavy,
+              icon: const Icon(Icons.add),
+              label: const Text(
+                'Post a Repair Job',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            )
+          : null,
       appBar: CustomAppBar(
         activePage: SkillShareNavPage.jobs,
         searchController: _searchController,
@@ -514,9 +593,41 @@ class _JobsListPageState extends State<JobsListPage> {
     List<SkillShareJob> jobs, {
     required bool showMobileFilterButton,
   }) {
+    final isClient = context.watch<AuthProvider>().userRole == 'client';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (isClient) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PostJobScreen()),
+                );
+              },
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+              label: const Text(
+                'Post a Repair Job',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentOrange,
+                foregroundColor: primaryNavy,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SkillShareSpacing.gutterLg,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SkillShareRadius.full),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: SkillShareSpacing.gutterMd),
+        ],
         if (showMobileFilterButton) ...[
           // Mobile/tablet search bar + filter drawer trigger
           Row(
@@ -581,11 +692,27 @@ class _JobsListPageState extends State<JobsListPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: Text(
-                jobs.length == 1
-                    ? '1 open repair job found'
-                    : '${jobs.length} open repair jobs found',
-                style: SkillShareTextStyles.labelLg,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      jobs.length == 1
+                          ? '1 open repair job found'
+                          : '${jobs.length} open repair jobs found',
+                      style: SkillShareTextStyles.labelLg,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Refresh jobs',
+                    onPressed: _fetchJobs,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      size: 20,
+                      color: primaryNavy,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: SkillShareSpacing.gutterMd),
@@ -627,7 +754,68 @@ class _JobsListPageState extends State<JobsListPage> {
         ),
         const SizedBox(height: SkillShareSpacing.gutterMd),
 
-        if (jobs.isEmpty)
+        if (_isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 64),
+            child: Center(
+              child: CircularProgressIndicator(color: accentOrange),
+            ),
+          )
+        else if (_jobs.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(SkillShareSpacing.gutterXl),
+            decoration: BoxDecoration(
+              color: SkillShareColors.lightSurface,
+              borderRadius: BorderRadius.circular(SkillShareRadius.lg),
+              border: Border.all(color: SkillShareColors.lightOutlineVariant),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: SkillShareColors.tagBlueBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.work_off_outlined,
+                    color: SkillShareColors.tagBlueText,
+                  ),
+                ),
+                const SizedBox(height: SkillShareSpacing.gutterMd),
+                const Text(
+                  'No approved jobs available right now. Check back later!',
+                  style: SkillShareTextStyles.titleLg,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: SkillShareSpacing.gutterXs),
+                const Text(
+                  'Once an admin approves posted jobs, they will appear here automatically.',
+                  style: SkillShareTextStyles.bodyMd,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: SkillShareSpacing.gutterLg),
+                ElevatedButton.icon(
+                  onPressed: _fetchJobs,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Refresh Jobs'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryNavy,
+                    foregroundColor: surfaceWhite,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(SkillShareRadius.full),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SkillShareSpacing.gutterLg,
+                      vertical: SkillShareSpacing.gutterSm,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (jobs.isEmpty)
           Container(
             padding: const EdgeInsets.all(SkillShareSpacing.gutterXl),
             decoration: BoxDecoration(
@@ -734,6 +922,10 @@ class _JobListCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(job.title, style: SkillShareTextStyles.titleLg),
+                        if (job.rawStatus != null && job.rawStatus!.isNotEmpty) ...[
+                          const SizedBox(height: SkillShareSpacing.gutterXs),
+                          JobStatusBadge(status: job.rawStatus, fontSize: 11),
+                        ],
                         const SizedBox(height: SkillShareSpacing.gutterXs),
                         Wrap(
                           spacing: SkillShareSpacing.gutterSm,
