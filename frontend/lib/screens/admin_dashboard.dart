@@ -1,12 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:provider/provider.dart';
-import '../core/api_helper.dart';
 import '../core/theme.dart';
-import '../providers/auth_provider.dart';
-import '../widgets/responsive_widgets.dart';
-import 'job_details_screen.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -16,613 +9,210 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  List<Map<String, dynamic>> jobs = [];
-  bool isLoading = true;
-  final Set<String> _updatingJobIds = {};
-  int _selectedNavIndex = 0; // 0: Overview (All), 1: Pending, 2: Approved, 3: Rejected
+  // Mock Data for the table
+  List<Map<String, dynamic>> jobs = [
+    {"id": "1", "title": "Cross Circuit — Residential Wiring", "client": "Elena Reyes", "location": "Dapitan", "date": "Dec 13, 2026", "status": "Pending"},
+    {"id": "2", "title": "Kitchen Sink Leak & P-Trap", "client": "Carmen Bautista", "location": "Cagayan de Oro", "date": "Dec 12, 2026", "status": "Pending"},
+    {"id": "3", "title": "Roof Gutter Waterproofing", "client": "Dante Navarro", "location": "Iligan City", "date": "Dec 12, 2026", "status": "Pending"},
+    {"id": "4", "title": "Site Construction Supervisor", "client": "Marco Villanueva", "location": "Cagayan de Oro", "date": "Dec 11, 2026", "status": "Approved"},
+    {"id": "5", "title": "Custom Cabinet Hinge", "client": "Rafael Mendoza", "location": "Dapitan", "date": "Dec 10, 2026", "status": "Approved"},
+  ];
 
-  @override
-  void initState() {
-    super.initState();
-    _fetchJobs();
+  String _currentFilter = 'all';
+
+  int get totalJobs => jobs.length;
+  int get approvedJobs => jobs.where((j) => j['status'] == 'Approved').length;
+  int get pendingJobs => jobs.where((j) => j['status'] == 'Pending').length;
+
+  List<Map<String, dynamic>> get filteredJobs {
+    if (_currentFilter == 'all') return jobs;
+    return jobs.where((j) => j['status'] == _currentFilter).toList();
   }
 
-  Future<void> _fetchJobs() async {
-    setState(() => isLoading = true);
-    try {
-      final response = await http
-          .get(Uri.parse('$apiBaseUrl/api/jobs'))
-          .timeout(apiTimeout);
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as List<dynamic>;
-        setState(() {
-          jobs = decoded.map((j) => Map<String, dynamic>.from(j as Map)).toList();
-          isLoading = false;
-        });
-      } else {
-        setState(() => isLoading = false);
-        showApiErrorSnackBar(
-          context,
-          Exception('Failed to load jobs (${response.statusCode})'),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => isLoading = false);
-      showApiErrorSnackBar(context, e);
-    }
-  }
-
-  int get pendingCount => jobs.where((job) => _isPending(job)).length;
-  int get approvedCount => jobs.where((job) => _isApproved(job)).length;
-
-  String _normalizedStatus(Map<String, dynamic> job) {
-    return (job['status'] ?? 'pending_admin').toString().trim().toLowerCase();
-  }
-
-  bool _isPending(Map<String, dynamic> job) {
-    final s = _normalizedStatus(job);
-    return s == 'pending_admin' || s == 'pending' || s == 'finding pros...';
-  }
-
-  bool _isApproved(Map<String, dynamic> job) {
-    final s = _normalizedStatus(job);
-    return s == 'open' || s == 'approved' || s == 'in_progress' || s == 'completed';
-  }
-
-  String _displayStatus(Map<String, dynamic> job) {
-    final s = _normalizedStatus(job);
-    if (s == 'pending_admin' || s == 'pending' || s == 'finding pros...') {
-      return 'Pending Approval';
-    }
-    if (s == 'open' || s == 'approved') {
-      return 'Open';
-    }
-    if (s == 'rejected') {
-      return 'Rejected';
-    }
-    if (s == 'in_progress') {
-      return 'In Progress';
-    }
-    if (s == 'completed') {
-      return 'Completed';
-    }
-    return (job['status'] ?? 'Pending Approval').toString();
-  }
-
-  List<Map<String, dynamic>> get _filteredJobs {
-    if (_selectedNavIndex == 1) {
-      return jobs.where((j) => _isPending(j)).toList();
-    } else if (_selectedNavIndex == 2) {
-      return jobs.where((j) => _isApproved(j)).toList();
-    } else if (_selectedNavIndex == 3) {
-      return jobs.where((j) => _normalizedStatus(j) == 'rejected').toList();
-    }
-    return jobs;
-  }
-
-  Future<void> _updateStatus(Map<String, dynamic> job, String newStatus) async {
-    final jobId = (job['_id'] ?? job['id'])?.toString();
-    if (jobId == null || jobId.isEmpty) return;
-    if (_updatingJobIds.contains(jobId)) return;
-
-    final auth = context.read<AuthProvider>();
-    setState(() => _updatingJobIds.add(jobId));
-
-    try {
-      final response = await http
-          .put(
-            Uri.parse('$apiBaseUrl/api/jobs/$jobId/status'),
-            headers: {
-              'Content-Type': 'application/json',
-              if (auth.token != null) 'Authorization': 'Bearer ${auth.token}',
-            },
-            body: jsonEncode({'status': newStatus}),
-          )
-          .timeout(apiTimeout);
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        setState(() {
-          job['status'] = newStatus;
-          _updatingJobIds.remove(jobId);
-        });
-        showSuccessSnackBar(
-          context,
-          newStatus == 'open' ? 'Job approved and published.' : 'Job rejected.',
-        );
-        await _fetchJobs();
-      } else {
-        setState(() => _updatingJobIds.remove(jobId));
-        showApiErrorSnackBar(
-          context,
-          Exception('Failed to update status (${response.statusCode})'),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _updatingJobIds.remove(jobId));
-      showApiErrorSnackBar(context, e);
-    }
-  }
-
-  String _clientName(Map<String, dynamic> job) {
-    final client = job['clientId'];
-    if (client is Map) {
-      return client['name']?.toString() ?? 'Unknown Client';
-    }
-    return job['client']?.toString() ?? 'Client';
+  void _updateStatus(String id, String newStatus) {
+    setState(() {
+      final index = jobs.indexWhere((j) => j['id'] == id);
+      if (index != -1) jobs[index]['status'] = newStatus;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth > 800;
-        final visibleJobs = _filteredJobs;
-
-        return Scaffold(
-          backgroundColor: desktopOuterGrey,
-          appBar: AppBar(
-            backgroundColor: surfaceWhite,
-            elevation: 0,
-            title: Row(
+    return Scaffold(
+      backgroundColor: bgBackground,
+      appBar: AppBar(
+        backgroundColor: surfaceWhite,
+        elevation: 0,
+        title: Row(
+          children: [
+            Text("/", style: TextStyle(color: const Color(0xFFE11D48), fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(width: 4),
+            const Text("SKILLSHARE", style: TextStyle(color: primaryNavy, fontWeight: FontWeight.bold, fontSize: 20, letterSpacing: -0.5)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: primaryNavy),
+            onPressed: () {
+              // Handle logout logic here
+            },
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: primaryNavy,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      "S",
-                      style: TextStyle(
-                        color: surfaceWhite,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                // Header
+                const Text("Job Postings & Approvals", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: primaryNavy)),
+                const SizedBox(height: 8),
+                const Text("Review incoming client repair requests before they are published to Work | Match.", style: TextStyle(color: onSurfaceVariant)),
+                const SizedBox(height: 24),
+
+                // Metrics Row
+                Row(
+                  children: [
+                    Expanded(child: _buildMetricCard("Total Jobs", totalJobs.toString(), Colors.blue.shade50, Colors.blue.shade800, Icons.work)),
+                    const SizedBox(width: 16),
+                    Expanded(child: _buildMetricCard("Approved", approvedJobs.toString(), successContainer, successGreen, Icons.check_circle)),
+                    const SizedBox(width: 16),
+                    Expanded(child: _buildMetricCard("Pending Approvals", pendingJobs.toString(), const Color(0xFFFDF2F8), const Color(0xFFBE185D), Icons.pending_actions)),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                const Text(
-                  "Admin Portal",
-                  style: TextStyle(
-                    color: primaryNavy,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                const SizedBox(height: 24),
+
+                // Filter Tabs
+                Wrap(
+                  spacing: 8,
+                  children: ['all', 'Pending', 'Approved', 'Rejected'].map((filter) {
+                    final isActive = _currentFilter == filter;
+                    return ChoiceChip(
+                      label: Text(filter == 'all' ? 'All Jobs' : filter),
+                      selected: isActive,
+                      onSelected: (val) => setState(() => _currentFilter = filter),
+                      selectedColor: primaryNavy,
+                      labelStyle: TextStyle(color: isActive ? surfaceWhite : onSurfaceVariant, fontWeight: FontWeight.bold),
+                      backgroundColor: surfaceWhite,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(color: isActive ? primaryNavy : outlineVariant),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 24),
+
+                // Table Container
+                Container(
+                  decoration: BoxDecoration(
+                    color: surfaceWhite,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: outlineVariant),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isDesktop = constraints.maxWidth > 800;
+                      if (isDesktop) {
+                        return _buildDesktopTable();
+                      } else {
+                        return _buildMobileCards();
+                      }
+                    },
                   ),
                 ),
               ],
             ),
-            actions: [
-              if (isDesktop)
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      "Operations",
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: primaryNavy,
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Refresh Jobs',
-                icon: const Icon(Icons.refresh_rounded, color: primaryNavy),
-                onPressed: _fetchJobs,
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: TextButton.icon(
-                  onPressed: () => context.read<AuthProvider>().logout(),
-                  icon: const Icon(Icons.logout_rounded, color: errorColor, size: 18),
-                  label: const Text(
-                    "Logout",
-                    style: TextStyle(
-                      color: errorColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(1),
-              child: Divider(height: 1, color: outlineVariant),
-            ),
           ),
-          body: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isDesktop)
-                Container(
-                  width: 220,
-                  height: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: surfaceWhite,
-                    border: Border(right: BorderSide(color: outlineVariant)),
-                  ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 12),
-                      _buildSidebarItem(Icons.dashboard, "All Jobs", 0),
-                      _buildSidebarItem(Icons.pending_actions, "Pending", 1),
-                      _buildSidebarItem(Icons.check_circle_outline, "Approved", 2),
-                      _buildSidebarItem(Icons.cancel_outlined, "Rejected", 3),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: ResponsiveConstrainedBody(
-                  child: isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(color: accentOrange),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _fetchJobs,
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 16,
-                                  runSpacing: 16,
-                                  children: [
-                                    _buildStatCard(
-                                      "Total Jobs",
-                                      jobs.length.toString(),
-                                      Icons.work,
-                                      primaryNavy,
-                                      primaryContainer,
-                                    ),
-                                    _buildStatCard(
-                                      "Approved",
-                                      approvedCount.toString(),
-                                      Icons.check_circle_outline,
-                                      successGreen,
-                                      successContainer,
-                                    ),
-                                    _buildStatCard(
-                                      "Pending Approvals",
-                                      pendingCount.toString(),
-                                      Icons.pending_actions,
-                                      warningColor,
-                                      warningContainer,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 32),
-
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Text(
-                                      "Job Postings",
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: primaryNavy,
-                                      ),
-                                    ),
-                                    Text(
-                                      "${visibleJobs.length} shown",
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-
-                                if (visibleJobs.isEmpty)
-                                  EmptyStateWidget(
-                                    icon: Icons.inbox_outlined,
-                                    title: 'No jobs found',
-                                    subtitle: _selectedNavIndex == 0
-                                        ? 'There are no job postings in the moderation queue yet.'
-                                        : 'No jobs match this status filter.',
-                                    actionLabel: _selectedNavIndex != 0
-                                        ? 'Show All Jobs'
-                                        : 'Refresh',
-                                    actionIcon: _selectedNavIndex != 0
-                                        ? Icons.list_alt_rounded
-                                        : Icons.refresh_rounded,
-                                    onAction: () {
-                                      if (_selectedNavIndex != 0) {
-                                        setState(() => _selectedNavIndex = 0);
-                                      } else {
-                                        _fetchJobs();
-                                      }
-                                    },
-                                  )
-                                else if (isDesktop)
-                                  _buildDesktopTable(visibleJobs)
-                                else
-                                  _buildMobileCards(visibleJobs),
-                              ],
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: isDesktop
-              ? null
-              : BottomNavigationBar(
-                  currentIndex: _selectedNavIndex,
-                  selectedItemColor: primaryNavy,
-                  unselectedItemColor: onSurfaceVariant,
-                  type: BottomNavigationBarType.fixed,
-                  backgroundColor: surfaceWhite,
-                  onTap: (idx) => setState(() => _selectedNavIndex = idx),
-                  items: const [
-                    BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'All'),
-                    BottomNavigationBarItem(icon: Icon(Icons.pending_actions), label: 'Pending'),
-                    BottomNavigationBarItem(icon: Icon(Icons.check_circle_outline), label: 'Approved'),
-                    BottomNavigationBarItem(icon: Icon(Icons.cancel_outlined), label: 'Rejected'),
-                  ],
-                ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _buildDesktopTable(List<Map<String, dynamic>> visibleJobs) {
+  Widget _buildMetricCard(String title, String value, Color bg, Color color, IconData icon) {
     return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: surfaceWhite,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: outlineVariant),
       ),
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 13, color: onSurfaceVariant, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+            ],
+          ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(
-              color: surfaceContainer,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-            ),
-            child: const Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    "Job Title",
-                    style: TextStyle(fontWeight: FontWeight.bold, color: primaryNavy, fontSize: 13),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    "Client",
-                    style: TextStyle(fontWeight: FontWeight.bold, color: primaryNavy, fontSize: 13),
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    "Status",
-                    style: TextStyle(fontWeight: FontWeight.bold, color: primaryNavy, fontSize: 13),
-                  ),
-                ),
-                SizedBox(
-                  width: 195,
-                  child: Text(
-                    "Actions",
-                    style: TextStyle(fontWeight: FontWeight.bold, color: primaryNavy, fontSize: 13),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: outlineVariant),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: visibleJobs.length,
-            separatorBuilder: (_, __) => const Divider(height: 1, color: outlineVariant),
-            itemBuilder: (context, index) {
-              final job = visibleJobs[index];
-              final jobId = (job['_id'] ?? job['id'] ?? '').toString();
-              final isPending = _isPending(job);
-              final isBusy = _updatingJobIds.contains(jobId);
-
-              return InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => JobDetailsScreen(job: job)),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          job['title']?.toString() ?? 'Untitled Job',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: primaryNavy),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          _clientName(job),
-                          style: const TextStyle(color: onSurfaceVariant),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _buildStatusBadge(_displayStatus(job)),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 195,
-                        child: isBusy
-                            ? const Align(
-                                alignment: Alignment.centerLeft,
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              )
-                            : isPending
-                                ? Row(
-                                    children: [
-                                      ElevatedButton(
-                                        onPressed: () => _updateStatus(job, 'open'),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: successGreen,
-                                          foregroundColor: surfaceWhite,
-                                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                                        ),
-                                        child: const Text("Approve"),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      OutlinedButton(
-                                        onPressed: () => _updateStatus(job, 'rejected'),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: errorColor,
-                                          side: const BorderSide(color: errorColor),
-                                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                                        ),
-                                        child: const Text("Reject"),
-                                      ),
-                                    ],
-                                  )
-                                : const Text(
-                                    "Action taken",
-                                    style: TextStyle(
-                                      color: onSurfaceVariant,
-                                      fontStyle: FontStyle.italic,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+            child: Icon(icon, color: color),
+          )
         ],
       ),
     );
   }
 
-  Widget _buildMobileCards(List<Map<String, dynamic>> visibleJobs) {
+  Widget _buildDesktopTable() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        headingRowColor: MaterialStateProperty.all(bgBackground),
+        columns: const [
+          DataColumn(label: Text('Job Title', style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(label: Text('Client', style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(label: Text('Location', style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(label: Text('Submitted', style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
+          DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
+        ],
+        rows: filteredJobs.map((job) {
+          return DataRow(cells: [
+            DataCell(Text(job['title'], style: const TextStyle(color: primaryNavy, fontWeight: FontWeight.w600))),
+            DataCell(Text(job['client'])),
+            DataCell(Text(job['location'])),
+            DataCell(Text(job['date'])),
+            DataCell(_buildStatusBadge(job['status'])),
+            DataCell(_buildActions(job)),
+          ]);
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildMobileCards() {
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: visibleJobs.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemCount: filteredJobs.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, color: outlineVariant),
       itemBuilder: (context, index) {
-        final job = visibleJobs[index];
-        final jobId = (job['_id'] ?? job['id'] ?? '').toString();
-        final isPending = _isPending(job);
-        final isBusy = _updatingJobIds.contains(jobId);
-
-        return InkWell(
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => JobDetailsScreen(job: job)),
-          ),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: surfaceWhite,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        job['title']?.toString() ?? 'Untitled Job',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: primaryNavy,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildStatusBadge(_displayStatus(job)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  "Client: ${_clientName(job)}",
-                  style: const TextStyle(fontSize: 13, color: onSurfaceVariant),
-                ),
-                if (isPending) ...[
-                  const SizedBox(height: 12),
-                  if (isBusy)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () => _updateStatus(job, 'open'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: successGreen,
-                              foregroundColor: surfaceWhite,
-                            ),
-                            child: const Text("Approve"),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => _updateStatus(job, 'rejected'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: errorColor,
-                              side: const BorderSide(color: errorColor),
-                            ),
-                            child: const Text("Reject"),
-                          ),
-                        ),
-                      ],
-                    ),
+        final job = filteredJobs[index];
+        return Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(child: Text(job['title'], style: const TextStyle(color: primaryNavy, fontWeight: FontWeight.bold))),
+                  _buildStatusBadge(job['status']),
                 ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 4),
+              Text("${job['client']} • ${job['location']} • ${job['date']}", style: const TextStyle(fontSize: 12, color: onSurfaceVariant)),
+              const SizedBox(height: 12),
+              _buildActions(job),
+            ],
           ),
         );
       },
@@ -630,97 +220,34 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildStatusBadge(String status) {
-    return JobStatusBadge(
-      status: status,
-      showIcon: false,
-      fontSize: 11,
+    Color bg = status == 'Approved' ? successContainer : (status == 'Rejected' ? errorContainer : warningContainer);
+    Color text = status == 'Approved' ? successGreen : (status == 'Rejected' ? errorColor : onWarningContainer);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Text(status, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: text)),
     );
   }
 
-  Widget _buildSidebarItem(IconData icon, String label, int index) {
-    final isActive = _selectedNavIndex == index;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: isActive ? primaryNavy : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: isActive ? surfaceWhite : onSurfaceVariant,
-          size: 20,
-        ),
-        title: Text(
-          label,
-          style: TextStyle(
-            color: isActive ? surfaceWhite : onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
-        onTap: () => setState(() => _selectedNavIndex = index),
-      ),
-    );
-  }
-
-  Widget _buildStatCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-    Color bgColor,
-  ) {
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: surfaceWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildActions(Map<String, dynamic> job) {
+    if (job['status'] == 'Pending') {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-            ],
+          ElevatedButton(
+            onPressed: () => _updateStatus(job['id'], 'Approved'),
+            style: ElevatedButton.styleFrom(backgroundColor: successGreen, foregroundColor: surfaceWhite, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0)),
+            child: const Text("Approve", style: TextStyle(fontSize: 12)),
           ),
-          const SizedBox(height: 16),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: primaryNavy,
-            ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () => _updateStatus(job['id'], 'Rejected'),
+            style: ElevatedButton.styleFrom(backgroundColor: errorColor, foregroundColor: surfaceWhite, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0)),
+            child: const Text("Reject", style: TextStyle(fontSize: 12)),
           ),
         ],
-      ),
-    );
+      );
+    }
+    return const Text("Action taken", style: TextStyle(fontSize: 12, color: onSurfaceVariant, fontStyle: FontStyle.italic));
   }
 }
